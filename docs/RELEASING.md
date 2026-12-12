@@ -98,8 +98,8 @@ private, the client would need a token, which is out of scope.
 
 ## Staging builds
 
-- Published as a GitHub pre-release tagged `staging`; the asset name is
-  `ap2-directory-staging-v<version>-b<build>.apk` and is overwritten on each push.
+- Published as a single GitHub pre-release tagged `staging`; each push replaces it (and its old
+  assets) with `ap2-directory-staging-v<version>-b<build>.apk`.
 - Debug-signed and shows the same package id, so uninstall the previous staging build before
   installing a new one.
 - Never enable "latest" for it; pre-releases are excluded by the app's update check.

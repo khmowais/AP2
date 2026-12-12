@@ -102,16 +102,10 @@ jobs:
           check ignores it.
           EOF
 
-          if gh release view staging >/dev/null 2>&1; then
-            gh release upload staging "$APK" --clobber
-            gh release edit staging \
-              --title "Staging build v${VERSION} (b${BUILD})" \
-              --notes-file notes.md \
-              --prerelease
-          else
-            gh release create staging "$APK" \
-              --title "Staging build v${VERSION} (b${BUILD})" \
-              --notes-file notes.md \
-              --prerelease \
-              --target "$GITHUB_SHA"
-          fi
+          # Replace the single staging pre-release so old debug APKs do not pile up.
+          gh release delete staging --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create staging "$APK" \
+            --title "Staging build v${VERSION} (b${BUILD})" \
+            --notes-file notes.md \
+            --prerelease \
+            --target "$GITHUB_SHA"
