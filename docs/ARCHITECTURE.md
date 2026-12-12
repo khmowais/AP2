@@ -2,152 +2,135 @@
 
 ## Goals
 
-1. Work without a network for the operator directory, callsign lookup and repeater data.
-2. Keep the map usable without online tiles or API keys.
-3. Treat all remote data as untrusted.
-4. Make optional integrations explicit: no fabricated repeater activity.
-5. Keep operator locations at city level and device location on-device.
-6. Make the PARS permission requirement impossible to overlook at release time.
+1. Ship no operator or repeater data, and no credentials, inside the app binary.
+2. Import the directory at runtime from one CSV, locally or remotely.
+3. Keep the imported directory usable offline.
+4. Store the remote token in platform-backed secure storage.
+5. Validate every external input before it reaches app state or storage.
+6. Keep the map usable without online tiles or API keys.
+7. Make the PARS permission requirement visible at release time.
 
 ## Layers
 
 ```
 app/                 Expo Router routes and screen composition
-  (tabs)/            Map, Directory, Repeaters, About
+  (tabs)/            Map, Callsigns, Repeaters, Data (settings + about)
   operator/[callsign] detail
   repeater/[id]      detail
+  configure          landing screen for configuration links
 
 components/          Presentation
   map/               SVG map, projection and gestures
   directory/         Operator row, nearby explorer
-  repeaters/         Repeater card, live activity banner
+  repeaters/         Repeater row, live status line
+  contact/           Copy / call / WhatsApp actions
+  operators/         Band badges
   ui/                Buttons, cards, badges, chips, banners, headers
 
 providers/           Application state
-  directory-provider Directory data, cache hydration, optional sync
+  directory-provider Directory, import, remote sync, configuration
   activity-provider  Optional live activity polling and cache
-  contact-provider   Shared contact sheet (copy, call, WhatsApp)
+  contact-provider   Shared contact sheet
 
 services/            I/O boundaries
-  directory-service  Bundled loading, remote fetch, validation
-  activity-service   Live activity fetch and validation
-  storage.ts         AsyncStorage read/write with defensive parsing
+  csv.ts             RFC 4180 parser and writer
+  csv-import.ts      Validation, mapping, upsert and import summary
+  local-import.ts    Document picker + file read
+  remote-source.ts   Authorised CSV download
+  remote-storage.ts  Non-secret remote config and sync metadata
+  secure-credentials Token storage via expo-secure-store
+  storage.ts         Dataset cache (AsyncStorage)
 
 domain/              Pure, testable logic
   types.ts           Zod schemas and inferred types
+  remote-config.ts   Configuration-link parsing, base64url, masking
   search.ts          Normalization and callsign-first ranking
   distance.ts        Haversine, formatting, radius filtering
+  capabilities.ts    Band ordering, grouping and parsing
   clusters.ts        Screen-space marker clustering
   activity.ts        Activity lookups and relative timestamps
-  capabilities.ts    Band grouping, ordering and summaries
-  phone.ts           Phone normalisation, tel: and WhatsApp URIs
+  phone.ts           Number normalisation, tel: and WhatsApp URIs
   format.ts          Frequency/tone/location formatting
 
-data/                Generated and curated data
-  dataset.json       Operators + repeaters + sources
-  map/*.ts           Simplified geoBoundaries geometry
-  compliance.json    PARS permission and release state
+data/                Compliance metadata and generated map geometry
+test/fixtures/       Synthetic dataset used only by unit tests
 ```
 
 Rules:
 
-- Screens do not fetch directly.
+- Screens do not fetch or parse files directly.
 - Providers own async state and expose narrow context values.
 - `domain/` must not import React Native or Expo modules.
-- Remote payloads are validated with Zod in `services/` before use.
-- Cache reads validate again; corrupt cache never blocks the bundled seed.
+- Every external payload is validated before use.
+- The app-start dataset is empty; nothing private is bundled.
 
-## Data flow
+## Import pipeline
 
 ```
-data/source/*.csv/json
-        │  scripts/build-dataset.mjs
-        ▼
-src/data/dataset.json ──bundled──► DirectoryProvider
-        │                              │
-        │                              ├─► Map clusters + pins
-        │                              ├─► Directory search/nearby
-        │                              └─► Repeater list/detail
-        │
-EXPO_PUBLIC_DIRECTORY_DATA_URL
-        │  fetch + Zod validation
-        ▼
-AsyncStorage cache (last good, newer dataset only)
+DocumentPicker ─► File.text() ─┐
+                               ├─► parseCsv ─► row mapping ─► Zod ─► upsert ─► AsyncStorage
+fetch(endpoint) ─► response ───┘                                      │
+  Authorization: Bearer <token>                                       └─► ImportSummary (UI)
 ```
 
-`DirectoryProvider` starts with the bundled dataset synchronously. It then hydrates a cached
-dataset if it is newer, and optionally checks the remote endpoint when online. The automatic
-check is throttled to once every six hours; failures keep the current data and surface a
-non-destructive message in About.
+`importCsvIntoDataset` is a pure function: it takes the CSV text, the current dataset, an origin and
+a timestamp, and returns the merged dataset plus a summary. That makes the rules testable without
+native modules.
 
-`ActivityProvider` hydrates the last cached activity, then polls the configured endpoint every
-20 seconds while the app is active and online. Activity older than 90 seconds is labelled stale.
-No endpoint means a visible "not configured" state.
+Key behaviours:
+
+- Operators are keyed by callsign; repeaters by `id` (generated when absent).
+- Invalid rows are collected with physical line numbers; the rest still import.
+- A file is rejected when the header is missing `record_type`/`callsign`, exceeds 5 MB or 20,000 rows,
+  or contains no valid records.
+- Excel-style spreadsheets are out of scope; CSV only.
+
+## Remote source
+
+The client only implements the consumer side:
+
+1. The configuration link carries `{ endpoint, token, label }` as base64url JSON in the URL fragment,
+   so the token never reaches the Worker or CDN logs.
+2. `parseRemoteConfigLink` validates the endpoint (HTTPS, no embedded credentials) and the token.
+3. The endpoint/label/date are stored in AsyncStorage; the token goes to `expo-secure-store`
+   (Android Keystore / iOS Keychain). The web preview falls back to localStorage and says so.
+4. **Download / update** fetches the endpoint with `Authorization: Bearer …`, validates the content
+   type and size, then runs the same import pipeline.
+5. The app re-checks the endpoint on launch when online and the last success is older than six
+   hours. Changing the object in R2 therefore publishes new data without a new link or APK.
+6. Clearing the configuration deletes both the token and the endpoint. Imported records remain.
+
+Server side (Worker + private R2 bucket) is intentionally out of scope.
 
 ## Map
 
-The map is intentionally not a tile map:
-
-- `scripts/build-map-geometry.py` downloads geoBoundaries PAK ADM0/ADM1, simplifies the rings and
-  writes `src/data/map/pakistan-geometry.ts`.
-- `components/map/projection.ts` uses Web-Mercator latitude and fits Pakistan's bounding box into
-  the viewport, preserving aspect ratio.
-- `radio-map.tsx` renders province fills and the country outline with `react-native-svg`.
-- Operator cities are grouped (`city | region | rounded coordinates`) and clustered in screen
-  space so Islamabad/Rawalpindi do not become an unreadable pile at country zoom.
-- Repeater pins at identical coordinates are spread slightly; live-active repeaters get a green dot.
-- Pan/pinch/zoom updates a viewport state; geometry path strings are memoized, so gestures do not
-  recompute thousands of points.
-- Marker sizes and labels stay screen-constant by rendering them outside the transformed geometry
-  group.
-- Everything is bundled; there are no tile requests, API keys, or map-provider tracking.
-
-Boundaries are approximate and explicitly labelled as not authoritative.
-
-## Search and discovery
-
-- `normalizeSearchText` uppercases, collapses whitespace and strips diacritics.
-- Ranking is callsign-first: exact callsign, callsign prefix, callsign substring, name, city,
-  region, country. Multi-token queries must match every token.
-- Slash-separated calls (for example `AP2TEST/XY4TEST`) match either component exactly.
-- Nearby discovery uses the Haversine distance from a stored city centre or the current foreground
-  location. Results are sorted nearest-first with callsign tie-breaking.
-- No geocoding service is called at runtime; the city gazetteer is part of the build.
-
-## Offline and update strategy
-
-- Bundled data is the baseline and cannot be lost.
-- A downloaded update replaces the in-memory and cached dataset only when its `generatedAt` is
-  newer and it passes validation.
-- Writes are atomic from the app's perspective (single AsyncStorage key write).
-- Cache schema changes require a new storage key version (`ap2.directory.cache.vN`).
-- The map geometry is compiled into the bundle, so it is inherently offline.
-- Live activity is the only network-dependent feature; it degrades to explicit unavailable/stale
-  states.
+- `scripts/build-map-geometry.py` downloads geoBoundaries ADM0/ADM1, simplifies the rings and writes
+  `src/data/map/pakistan-geometry.ts`.
+- `components/map/projection.ts` uses Web-Mercator latitude and fits Pakistan's bounding box.
+- Cities are grouped (`city | region | rounded coordinates`) and clustered in screen space.
+- Marker sizes and labels stay screen-constant; geometry paths are memoized.
+- Nothing is requested from a tile provider.
 
 ## Security and privacy
 
-- All remote payloads are untrusted: bounded array sizes, strict enums, numeric ranges and HTTP(S)
-  source URLs are enforced by Zod.
-- No credentials are stored in the app or in `EXPO_PUBLIC_*` values.
-- Location is foreground-only, requested on user action, kept in memory and never uploaded.
-- Operator data is city-level only; precise addresses are never requested or stored.
-- External source links open in the system browser rather than an embedded webview.
-- The app contains no analytics, advertising, or tracking SDKs.
+- Remote CSV content, configuration payloads and cached data are all validated with Zod or explicit
+  parsers.
+- Tokens are never rendered in full, logged, or embedded in the bundle; the UI shows a mask.
+- The endpoint must be HTTPS except for localhost development.
+- No analytics, advertising or tracking SDKs.
+- Operator phone numbers are optional and consent-based; contact actions only run on tap.
+- Device location stays in memory and is never uploaded.
 
 ## Error handling
 
-- Fetch failures are converted to user-safe messages; internal details stay in development logs.
-- Aborts are translated to timeouts, not crashes.
-- Corrupt cache entries are logged and ignored.
-- Missing screens (deleted callsign after an update) show a recoverable empty state with a path back.
-- Invalid remote live activity is rejected rather than partially displayed.
+- Import failures are converted to user-safe messages; row-level problems are listed with line
+  numbers.
+- 401/403 from the Worker produce a "request a new link" message instead of a generic failure.
+- Corrupt saved state is ignored and the app starts empty rather than crashing.
+- Live activity and remote import failures never remove already-imported records.
 
 ## Accessibility
 
-- Interactive controls use `accessibilityRole`, labels, hints and states.
-- Map pins are supplementary; every operator and repeater is also reachable through accessible list
-  screens with larger tap targets and text.
-- Colour is not the only status signal: badges include text labels, and the live dot is paired with
-  "Live"/"Active now" text.
-- Dynamic type is respected because text sizes use system scaling rather than fixed heights.
+- Controls expose roles, labels, hints and states.
+- Map pins are supplementary: every record is reachable from accessible list screens.
+- Status is never colour-only; badges and labels carry the meaning.

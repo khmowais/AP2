@@ -1,61 +1,68 @@
 # Public release checklist
 
-PARS permission is recorded as granted in `src/data/compliance.json` (owner-attested). Record the
-written approval and its exact scope outside the public repository. The public repository must never
-contain the real operator dataset or real repeater records. The release gate below verifies the
-permission record and required documentation.
+The app ships without directory data or credentials. This checklist covers permission evidence,
+data handling, the two import paths, and the Android build.
 
 ## 1. Permission gate (hard stop)
 
-`npm run release:check` is a hard gate. It fails unless:
+`npm run release:check` must pass. It verifies:
 
 - `publicReleaseApproved` is `true`,
-- `parsPermission.status` is `"granted"`,
-- `grantedBy`, `grantedAt`, `scope` and `evidenceReference` are filled in,
-- the required data/live-activity/release documentation exists,
-- the bundled dataset contains operators and sources.
+- `parsPermission.status` is `"granted"`, with `grantedBy`, `grantedAt`, `scope` and
+  `evidenceReference`,
+- required documentation exists,
+- no directory dataset, CSV, or repeater source is bundled under `src/`,
+- `.env` does not contain secrets.
 
-Record the written permission evidence outside the repository if it contains personal or
-commercial information, and put a stable reference in `evidenceReference` (for example a contract
-ID and storage location). Do not paste private contact details into the app repository.
+Record the written approval outside the repository if it contains personal or commercial
+information, and keep a stable reference in `compliance.json`.
 
-If permission is limited (for example "directory only, no repeater data" or "Pakistan only"), the
-scope must say so and the build must be trimmed to match.
+## 2. No private data in the build
 
-## 2. Data review
+- [ ] `src/data/` contains only `compliance.json` and map geometry.
+- [ ] No `dataset.json`, `dataset.demo.json`, CSV exports or repeater lists in the repository.
+- [ ] `src/test/fixtures/dataset.json` is synthetic and imported only by tests.
+- [ ] No Worker token, Cloudflare credential, or `.env` with secrets in the repo or build profile.
+- [ ] `git grep -nE "AP2[0-9A-Z]|callsign" -- src` shows no real records.
+- [ ] Exported web bundle (`npx expo export --platform web`) contains no operator/repeater data.
+- [ ] The app starts empty on a fresh install and shows the "no directory data" state.
 
-- [ ] Rebuild the dataset with `npm run data:build`.
-- [ ] Build from the private source files; confirm the row/callsign counts and review the diff.
-- [ ] Confirm all names, callsigns and cities are intended for publication.
-- [ ] Confirm no precise addresses or coordinates were introduced.
-- [ ] Confirm repeater entries are marked `pars-verified` only when evidence exists.
-- [ ] Confirm `sources` includes attribution, licence and retrieval dates.
-- [ ] Bump the dataset `version` and `generatedAt`.
-- [ ] Process any operator/PARS removal requests before publishing.
-- [ ] Confirm every published phone number has recorded operator consent.
-- [ ] Confirm band lists are current and use only the supported band names.
+## 3. CSV import QA (device)
 
-## 3. Compliance and privacy
+Local:
 
-- [ ] Permission scope covers the operator data, repeater data, map and app distribution.
-- [ ] Privacy notice in the app matches the actual behaviour (city-level only, on-device location,
-      no analytics).
-- [ ] Store privacy disclosures say location is used on-device and not collected (verify against the
-      platform's definitions; do not mark it as collected if it is not transmitted).
-- [ ] No PARS trademarks or logos are used without permission.
-- [ ] The app identifies itself as an independent project, not an official PARS product.
-- [ ] Takedown procedure is documented and someone is responsible for responding.
+- [ ] "Choose CSV file" opens the Android system picker and does not request storage permission.
+- [ ] The built manifest has no `READ/WRITE_EXTERNAL_STORAGE` or `SYSTEM_ALERT_WINDOW`
+      (`npx expo prebuild --platform android --no-install` then inspect `AndroidManifest.xml`).
+- [ ] Valid file imports and the counts match the CSV.
+- [ ] Re-importing an updated file updates changed records and leaves missing ones untouched.
+- [ ] Duplicate rows keep the last value and are reported.
+- [ ] Invalid rows (bad band, bad phone, missing coordinates, bad country code) are skipped and
+      listed with line numbers.
+- [ ] A non-CSV file, an empty file, and a file over 5 MB fail with a clear message.
+- [ ] Imported data survives an app restart and works in airplane mode.
+
+Remote:
+
+- [ ] Applying the configuration link stores the token (status shows "Android Keystore").
+- [ ] "Download / update data" succeeds against the Worker with the bearer token.
+- [ ] Wrong/revoked token shows the "request a new link" message (HTTP 401/403).
+- [ ] Missing CSV (404), wrong content type, and oversized files are rejected.
+- [ ] Replacing the CSV in R2 is picked up by the next download without changing the link or APK.
+- [ ] Clearing the configuration removes the token and endpoint but keeps imported records.
+- [ ] Replacing the configuration with a new link works.
+- [ ] The endpoint is rejected if it is plain HTTP (except localhost testing).
 
 ## 4. Security review
 
-- [ ] No real operator/repeater data or secrets in the repository, `EXPO_PUBLIC_*` values, assets,
-      or build profiles.
-- [ ] Directory and activity endpoints are HTTPS (except local test builds).
-- [ ] Endpoints are read-only and rate-limited at the adapter/proxy.
-- [ ] Remote payloads still pass Zod validation; do not weaken schemas to accept a broken feed.
-- [ ] `npm audit` reviewed; no unaddressed critical/high vulnerability in shipped code.
-- [ ] Dependency versions are locked (`package-lock.json` committed).
-- [ ] No debug logging of personal data or tokens.
+- [ ] Token is not in AsyncStorage, logs, screen text (only masked), or the JS bundle.
+- [ ] Configuration links are not stored after being applied.
+- [ ] Endpoint must be HTTPS (localhost exempt for development).
+- [ ] Remote CSV is size-limited and content-type checked before parsing.
+- [ ] CSV row and file limits are enforced.
+- [ ] No secrets in `EXPO_PUBLIC_*` values.
+- [ ] `npm audit` reviewed; no unaddressed critical/high issue in shipped code.
+- [ ] `package-lock.json` committed.
 
 ## 5. Quality gates
 
@@ -68,82 +75,75 @@ npm run lint
 npm test
 npm run test:coverage
 npx expo-doctor
-npx expo export --platform web --output-dir /tmp/ap2-web-export
 npm run release:check
+npx expo export --platform web --output-dir /tmp/ap2-web-export
 ```
-
-`release:check` must pass before continuing.
 
 ## 6. Device QA matrix
 
-Test on at least one small Android device and one iPhone (or a representative simulator) plus web:
+Test on at least one Android device/emulator and one iPhone or simulator, plus web:
 
-- [ ] Map renders Pakistan, pan/pinch/zoom, reset control works.
-- [ ] Operator clusters show correct counts; tapping opens the city list.
-- [ ] Repeater pins open details; live dot appears only with real activity.
+- [ ] Empty states on Map, Callsigns and Repeaters point to Data.
 - [ ] Callsign lookup: exact, prefix, partial, slash-separated portable call.
-- [ ] Band filter narrows results and combines with region and search.
-- [ ] Contact sheet: copy writes the number, Call opens the dialler, WhatsApp opens click-to-chat.
-- [ ] Operators without a number show no contact actions.
-- [ ] Local numbers (`0300…`), `+92…`, `0092…` and overseas numbers all produce valid links.
-- [ ] Name/city/region search and empty states.
+- [ ] Band filter combines with region and search.
+- [ ] Contact sheet: copy, call, WhatsApp; operators without numbers show no actions.
 - [ ] Nearby discovery with permission granted, denied, services off, and manual city selection.
-- [ ] Distance values are plausible and labelled approximate.
-- [ ] Offline mode: airplane mode, relaunch, search/lookup/repeaters still work.
-- [ ] Permission prompt text is accurate; location is not requested on app launch.
-- [ ] Live activity states: not configured, loading, live, stale, error, offline.
-- [ ] Data update states: no endpoint, checking, success, invalid payload, timeout.
+- [ ] Map pins, clusters, zoom and reset work with imported data.
+- [ ] Repeaters list and detail show frequencies, tones and live states correctly.
+- [ ] Data screen shows current status, last successful sync, and import summaries.
 - [ ] Dark mode and large text remain legible; controls have adequate tap targets.
-- [ ] Deep links to an operator and repeater work; deleted records show recoverable empty states.
-- [ ] Back navigation returns to the expected tab; no duplicate stack entries.
-- [ ] Web: browser back/forward, responsive layout, CORS-enabled endpoints.
+- [ ] Deep link `ap2directory://configure#…` opens the app and applies the configuration.
 
-## 7. Build and store submission
+## 7. Android build
 
 Identifiers in `app.json`:
 
 - iOS bundle identifier: `org.ap2directory.app`
 - Android package: `org.ap2directory.app`
+- Version `1.1.0`, version code `2` (bump for every store upload)
 
-Change these only before the first store submission; changing them later creates a new app.
+Installable APK:
 
 ```bash
-npx eas-cli@latest build --profile production --platform all
-npx eas-cli@latest submit --profile production --platform all
+npx eas-cli@latest build --profile preview --platform android
+```
+
+Production app bundle:
+
+```bash
+npx eas-cli@latest build --profile production --platform android
+npx eas-cli@latest submit --profile production --platform android
 ```
 
 Before submitting:
 
-- [ ] `app.json` version bumped; build number handled by EAS (`autoIncrement`).
-- [ ] Icon, adaptive icon, splash and favicon replaced/verified (generated assets are included).
-- [ ] Store screenshots reflect the current UI.
-- [ ] Store listing clearly states data source, PARS permission scope and independence.
-- [ ] Support contact and privacy policy URL are live.
-- [ ] EAS secrets are not used to embed private data into the client.
+- [ ] `npm run release:check` passes on the exact commit being built.
+- [ ] No import data is baked into assets; a fresh install starts empty.
+- [ ] Store listing explains that data is imported by authorised users, not bundled.
+- [ ] Privacy policy URL and support contact are live.
+- [ ] EAS secrets are not used to inject private data into the client.
 
-## 8. Publishing the update endpoint
+## 8. Publishing CSV updates
 
-- [ ] Remote dataset is published only after the permission gate passes.
-- [ ] `generatedAt` is newer than the bundled seed.
-- [ ] CORS/HTTPS/caching configured as described in `docs/DATA-UPDATES.md`.
-- [ ] The previous dataset is retained for rollback.
-- [ ] The endpoint contains no secrets and no data outside the permission scope.
+- [ ] New CSV is validated by importing it on a test device first.
+- [ ] The object in R2 is replaced (same key); the Worker serves the new content.
+- [ ] No new configuration link is needed; users press Download/update or get it on next launch.
+- [ ] Keep the previous CSV for rollback.
+- [ ] The CSV contains no records outside the permission scope.
 
-## 9. Rollback and incident response
+## 9. Rollback and incidents
 
-- **Bad data update:** republish the previous dataset with a new `generatedAt`; clients replace the
-  cached copy. Ship a new bundled seed if necessary.
-- **Permission withdrawn:** remove the data from the bundled seed and remote endpoint, publish an app
-  update, and use the store's removal/takedown process if required. Update `compliance.json` and set
-  `publicReleaseApproved` to `false`.
-- **Leaked secret:** rotate it immediately. Do not rely on removing it from the app bundle; client
-  bundles are inspectable.
-- **Live activity abuse:** disable the endpoint or rotate its public URL via a new app build; never
-  put a privileged token in the app.
+- **Bad CSV:** restore the previous object in R2 and ask users to download again.
+- **Token leak:** rotate the Worker secret and distribute a new configuration link. Do not try to
+  hide a secret inside an app build.
+- **Permission withdrawn:** remove data from R2, invalidate the Worker token, set
+  `publicReleaseApproved` to `false`, rebuild and update the store listing.
+- **Removal request:** edit the CSV, replace the R2 object, record the request, and confirm clients
+  receive the update.
 
 ## 10. Post-release
 
-- [ ] Monitor update failures and live-activity errors without collecting personal data.
-- [ ] Review operator removal requests promptly.
-- [ ] Re-verify repeater data with PARS/keepers periodically.
+- [ ] Monitor Worker errors and 401 rate without collecting personal data.
+- [ ] Re-verify permission scope periodically.
+- [ ] Process removal requests promptly.
 - [ ] Re-run the full quality gate for every release.
