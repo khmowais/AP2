@@ -302,8 +302,11 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (isHydrating || !remoteConfig || !tokenRef.current) return;
     if (!connectivity.isOnline) return;
+    // Do not fetch immediately after configuring; wait for a previous successful sync and let the
+    // user press "Download / update" the first time.
+    if (!syncState.lastSyncedAt) return;
 
-    const lastSuccess = syncState.lastSyncedAt ? Date.parse(syncState.lastSyncedAt) : 0;
+    const lastSuccess = Date.parse(syncState.lastSyncedAt);
     if (Date.now() - lastSuccess < appConfig.automaticSyncIntervalMs) return;
     if (Date.now() - lastAttemptRef.current < 60_000) return;
     if (busyRef.current) return;
