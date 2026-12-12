@@ -14,7 +14,10 @@ Worker. Imported records are stored on the device and remain available offline.
 
 - **Import from phone** — pick a CSV with the system file picker (no storage permission needed).
 - **Remote import** — apply a private configuration link, then download the latest CSV over HTTPS
-  with a bearer token. Updating the CSV in R2 is enough to publish new data: no new link, no new APK.
+  with a bearer token. Updating the CSV in R2 is enough: users press **Download / update** when you
+  tell them; the app never polls for data in the background.
+- **Update checks** — at most once a day on launch, the app reads the latest GitHub Release and
+  shows a dismissible "update available" card with the APK link.
 - **Secure token storage** — the shared token is stored with `expo-secure-store` (Android Keystore /
   iOS Keychain), never in the bundle or AsyncStorage.
 - **Operator directory** — callsign-first lookup plus name, city, region and band search.
@@ -113,7 +116,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Android release
 
-- Package: `org.ap2directory.app`; version `1.1.0`, version code `2`.
+- Package: `org.ap2directory.app`.
 - No private data or credentials are bundled. Verify with `npm run release:check` and by inspecting
   the exported bundle.
 - CSV import uses the Storage Access Framework, so the app does not request storage permissions.
@@ -121,14 +124,18 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   `SYSTEM_ALERT_WINDOW`. Remaining permissions: location (nearby discovery), internet, vibrate.
 - Keystore-backed token storage requires a development or release build; Expo Go is fine for QA.
 
-Build and submit with EAS:
+Distribution is through GitHub Releases, built by GitHub Actions:
 
 ```bash
-npx eas-cli@latest build --profile preview --platform android   # installable APK
-npx eas-cli@latest build --profile production --platform android
+git push origin staging   # staging pre-release APK for device testing
+git push origin main      # production release (latest) after testing
 ```
 
-Step-by-step checklist, including device QA and permission evidence: [docs/RELEASE.md](docs/RELEASE.md).
+Workflows live in `.github/workflows/`. One-time keystore setup, branch flow and update behaviour:
+[docs/RELEASING.md](docs/RELEASING.md).
+
+Step-by-step release checklist, including device QA and permission evidence:
+[docs/RELEASE.md](docs/RELEASE.md).
 
 ## Repository data policy
 

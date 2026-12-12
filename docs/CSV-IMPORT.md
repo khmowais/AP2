@@ -72,7 +72,8 @@ The remote CSV is served by a Cloudflare Worker in front of a private R2 bucket:
 3. **Download / Update Data** performs `GET <endpoint>` with `Authorization: Bearer <token>` and
    imports the CSV with the same validation as a local file.
 4. Replacing the object in R2 changes what the Worker serves. Users do not need a new link or a new
-   APK; the next download imports the new content.
+   APK; the next manual download imports the new content. The app never polls for data in the
+   background.
 
 ### Configuration link format
 

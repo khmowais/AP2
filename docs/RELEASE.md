@@ -94,50 +94,50 @@ Test on at least one Android device/emulator and one iPhone or simulator, plus w
 - [ ] Dark mode and large text remain legible; controls have adequate tap targets.
 - [ ] Deep link `ap2directory://configure#…` opens the app and applies the configuration.
 
-## 7. Android build
+## 7. Android build and distribution
+
+Distribution uses GitHub Actions and GitHub Releases (see [RELEASING.md](RELEASING.md)):
+
+- Push to `staging` → debug-signed **pre-release** `staging` APK for device testing.
+- Merge and push to `main` → release-signed **latest** release with the APK asset.
 
 Identifiers in `app.json`:
 
-- iOS bundle identifier: `org.ap2directory.app`
 - Android package: `org.ap2directory.app`
-- Version `1.1.0`, version code `2` (bump for every store upload)
+- Version name: bump `expo.version` for user-visible releases
+- Version code: set automatically from the workflow run number
 
-Installable APK:
-
-```bash
-npx eas-cli@latest build --profile preview --platform android
-```
-
-Production app bundle:
-
-```bash
-npx eas-cli@latest build --profile production --platform android
-npx eas-cli@latest submit --profile production --platform android
-```
-
-Before submitting:
+Before merging to `main`:
 
 - [ ] `npm run release:check` passes on the exact commit being built.
+- [ ] The CI workflow is green (typecheck, lint, tests, coverage, export).
+- [ ] The staging APK was installed and tested on a phone.
+- [ ] The release keystore secrets are configured and backed up.
+- [ ] `expo.version` is bumped if users should see a new version.
 - [ ] No import data is baked into assets; a fresh install starts empty.
-- [ ] Store listing explains that data is imported by authorised users, not bundled.
-- [ ] Privacy policy URL and support contact are live.
-- [ ] EAS secrets are not used to inject private data into the client.
+- [ ] The GitHub release contains the APK asset named `ap2-directory-v<version>-b<build>.apk`.
+- [ ] The in-app update banner appears on an older build after publication.
+- [ ] The privacy policy and support contact are current.
+
+Users install updates by opening the APK from the release. No store listing is involved.
 
 ## 8. Publishing CSV updates
 
 - [ ] New CSV is validated by importing it on a test device first.
 - [ ] The object in R2 is replaced (same key); the Worker serves the new content.
-- [ ] No new configuration link is needed; users press Download/update or get it on next launch.
+- [ ] No new configuration link is needed; tell users to press **Data → Download / update**.
 - [ ] Keep the previous CSV for rollback.
 - [ ] The CSV contains no records outside the permission scope.
 
 ## 9. Rollback and incidents
 
 - **Bad CSV:** restore the previous object in R2 and ask users to download again.
+- **Bad app release:** publish a new build with a higher run number; Android does not support
+  downgrades without uninstalling.
 - **Token leak:** rotate the Worker secret and distribute a new configuration link. Do not try to
   hide a secret inside an app build.
 - **Permission withdrawn:** remove data from R2, invalidate the Worker token, set
-  `publicReleaseApproved` to `false`, rebuild and update the store listing.
+  `publicReleaseApproved` to `false`, remove the release assets and publish a notice.
 - **Removal request:** edit the CSV, replace the R2 object, record the request, and confirm clients
   receive the update.
 

@@ -1,0 +1,141 @@
+name: Android production release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-production
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Check signing secrets
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Check for the release keystore
+        id: check
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Production signing secrets are not configured. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD, then push again."
+          fi
+
+  build:
+    name: Build and publish APK
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compute version and build number
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          BUILD=$((GITHUB_RUN_NUMBER + 1000))
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          node scripts/ci/apply-build-number.mjs "$BUILD"
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Install the release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          test -s android/app/release.keystore
+
+      - name: Configure release signing
+        env:
+          AP2_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.keystore
+          AP2_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AP2_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AP2_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/ci/configure-release-signing.mjs
+
+      - name: Build release APK
+        env:
+          GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
+        run: |
+          cd android
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Verify the APK is signed
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          APK="artifacts/ap2-directory-v${VERSION}-b${BUILD}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ap2-directory-release-${{ env.BUILD }}
+          path: artifacts/*.apk
+          retention-days: 30
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${VERSION}-b${BUILD}"
+
+          cat > notes.md <<EOF
+          **AP2 Directory v${VERSION} (build ${BUILD})**
+
+          Download the APK below and open it to update. Android may ask for
+          permission to install from your browser. Your imported directory data
+          is kept across updates.
+
+          - Commit: ${GITHUB_SHA}
+          - Published: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" \
+              --title "AP2 Directory v${VERSION} (b${BUILD})" \
+              --notes-file notes.md \
+              --latest
+          else
+            gh release create "$TAG" "$APK" \
+              --title "AP2 Directory v${VERSION} (b${BUILD})" \
+              --notes-file notes.md \
+              --latest \
+              --target "$GITHUB_SHA"
+          fi

@@ -17,6 +17,7 @@ const REQUIRED_DOCS = [
   'docs/DATA.md',
   'docs/LIVE-ACTIVITY.md',
   'docs/RELEASE.md',
+  'docs/RELEASING.md',
   'docs/ARCHITECTURE.md',
 ];
 

@@ -1,0 +1,103 @@
+name: Android staging APK
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-staging
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build staging APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compute version and build number
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          BUILD=$((GITHUB_RUN_NUMBER + 1000))
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          node scripts/ci/apply-build-number.mjs "$BUILD"
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build debug APK
+        env:
+          GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          APK="artifacts/ap2-directory-staging-v${VERSION}-b${BUILD}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ap2-directory-staging-${{ steps.meta.outputs.build }}
+          path: artifacts/*.apk
+          retention-days: 14
+
+      - name: Publish / refresh the staging pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > notes.md <<EOF
+          **Staging build — not for daily use.**
+
+          - Version: ${VERSION}
+          - Build: ${BUILD}
+          - Commit: ${GITHUB_SHA}
+
+          This APK is debug-signed. Uninstall any previous staging build before
+          installing a new one. It is a GitHub pre-release, so the in-app update
+          check ignores it.
+          EOF
+
+          if gh release view staging >/dev/null 2>&1; then
+            gh release upload staging "$APK" --clobber
+            gh release edit staging \
+              --title "Staging build v${VERSION} (b${BUILD})" \
+              --notes-file notes.md \
+              --prerelease
+          else
+            gh release create staging "$APK" \
+              --title "Staging build v${VERSION} (b${BUILD})" \
+              --notes-file notes.md \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          fi

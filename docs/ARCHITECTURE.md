@@ -31,6 +31,7 @@ providers/           Application state
   directory-provider Directory, import, remote sync, configuration
   activity-provider  Optional live activity polling and cache
   contact-provider   Shared contact sheet
+  update-provider    Daily GitHub release check and update banner
 
 services/            I/O boundaries
   csv.ts             RFC 4180 parser and writer
@@ -96,11 +97,24 @@ The client only implements the consumer side:
    (Android Keystore / iOS Keychain). The web preview falls back to localStorage and says so.
 4. **Download / update** fetches the endpoint with `Authorization: Bearer …`, validates the content
    type and size, then runs the same import pipeline.
-5. The app re-checks the endpoint on launch when online and the last success is older than six
-   hours. Changing the object in R2 therefore publishes new data without a new link or APK.
+5. Data is only fetched when the user presses **Download / update**. There is no periodic sync and
+   no launch-time data request. Replacing the object in R2 publishes new data without a new link or
+   APK; users are told when to update.
 6. Clearing the configuration deletes both the token and the endpoint. Imported records remain.
 
 Server side (Worker + private R2 bucket) is intentionally out of scope.
+
+## App updates
+
+- `UpdateProvider` reads the latest published GitHub Release at most once every 24 hours, on launch.
+- Build numbers are parsed from the release asset name (`…-b<build>.apk`) and compared with
+  `expo-application`'s `nativeBuildVersion`.
+- Pre-releases (staging) and drafts are ignored.
+- A newer release shows a dismissible banner on the map and a card in Data; the APK is downloaded
+  through the system browser so Android can confirm the install.
+- No background task, push service, or device identifier is used.
+
+See [RELEASING.md](RELEASING.md).
 
 ## Map
 
