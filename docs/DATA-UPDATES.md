@@ -12,8 +12,8 @@ Set at build time:
 EXPO_PUBLIC_DIRECTORY_DATA_URL=https://example.org/ap2/dataset.json
 ```
 
-- `https://` is required except for local development on `localhost` / `127.0.0.1` (and Android
-  emulator host `10.0.2.2`).
+- `https://` is required except for local development on `localhost` / `127.0.0.1` (and the
+  Android emulator host `10.0.2.2`).
 - The URL is embedded in the client bundle. It must be public read-only data.
 - No secrets, API keys, or personal data may be placed in `EXPO_PUBLIC_*` values.
 - The app requests with `Accept: application/json`, a 12-second timeout, and no credentials.
@@ -28,7 +28,7 @@ EXPO_PUBLIC_DIRECTORY_DATA_URL=https://example.org/ap2/dataset.json
 6. A valid newer dataset is written to AsyncStorage under `ap2.directory.cache.v1`.
 7. Older, invalid, timed-out or failed responses are ignored; the current data stays intact.
 
-Manual refresh is available in **About → Offline support**.
+Manual refresh is available in **About → Offline**.
 
 ## Response shape
 
@@ -90,12 +90,12 @@ rejected.
       "location": { "latitude": 33.6938, "longitude": 73.0652 },
       "locationPrecision": "approximate",
       "status": "reported-operational",
-      "verificationStatus": "pars-verified",
+      "verificationStatus": "unverified",
       "source": {
-        "name": "PARS repeater register",
-        "publisher": "Pakistan Amateur Radio Society",
-        "url": "https://example.org/pars-repeaters",
-        "license": "Used with permission",
+        "name": "Synthetic repeater fixture",
+        "publisher": "AP2 Directory project",
+        "url": "https://example.org/ap2/demo-repeaters",
+        "license": "Synthetic demo data",
         "retrievedAt": "2026-06-01"
       },
       "lastCheckedAt": "2026-06-01",
@@ -180,5 +180,5 @@ npx serve /tmp/ap2-data -l 8000
 EXPO_PUBLIC_DIRECTORY_DATA_URL=http://localhost:8000/dataset.json npx expo start --clear
 ```
 
-Then open **About → Offline support → Check for data updates**. An invalid payload should show an
-update error while the existing directory remains usable.
+Then open **About → Offline → Check for data updates**. An invalid payload should show an update
+error while the existing directory remains usable.
