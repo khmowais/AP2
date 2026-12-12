@@ -57,14 +57,20 @@ export default function AboutScreen() {
           />
           <View style={[styles.rule, { backgroundColor: theme.border }]} />
           <CreditRow
+            name="Mapzen Terrain Tiles / AWS Open Data"
+            role="Elevation, hillshade and contour data (SRTM)"
+            icon="layers-outline"
+          />
+          <View style={[styles.rule, { backgroundColor: theme.border }]} />
+          <CreditRow
             name="geoBoundaries"
             role="Simplified map boundaries (ODbL)"
             icon="map-outline"
           />
         </Card>
         <ThemedText type="caption" themeColor="textSecondary">
-          Repeater records keep the source credited in each record. Map boundaries and heights are
-          approximate and not for navigation.
+          Repeater records keep the source credited in each record. Terrain, boundaries and heights
+          are approximate and not for navigation.
         </ThemedText>
       </View>
 
@@ -106,7 +112,12 @@ function CreditRow({
 }: {
   name: string;
   role: string;
-  icon: 'person-outline' | 'people-outline' | 'mountain-outline' | 'map-outline';
+  icon:
+    | 'person-outline'
+    | 'people-outline'
+    | 'mountain-outline'
+    | 'layers-outline'
+    | 'map-outline';
 }) {
   const theme = useTheme();
   return (

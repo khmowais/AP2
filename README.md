@@ -21,9 +21,9 @@ Worker. Imported records are stored on the device and remain available offline.
 - **Secure token storage** — the shared token is stored with `expo-secure-store` (Android Keystore /
   iOS Keychain), never in the bundle or AsyncStorage.
 - **Operator directory** — callsign-first lookup plus name, city, region and band search.
-- **Interactive offline map** — bundled vector map of Pakistan with pan, pinch zoom, city clusters
-  and repeater pins. Includes labelled peak heights (K2, Nanga Parbat, …) and an optional Maidenhead
-  grid. No online map tiles or API keys.
+- **Real offline terrain** — a bundled hillshaded elevation model with hypsometric tints and vector
+  contour lines (250–2000 m by zoom), plus city clusters, repeater pins, labelled peak heights and an
+  optional Maidenhead grid. No map tiles, API keys or network calls at runtime.
 - **Local discovery** — use foreground location or pick a city, then find operators within
   25/50/100/250 km.
 - **Contact actions** — copy a number, open the dialler, or start a WhatsApp chat where the operator
@@ -53,6 +53,7 @@ npm run lint            # Expo ESLint flat config
 npm test                # Vitest unit/integration tests
 npm run test:coverage   # coverage with thresholds
 npm run map:build       # regenerate bundled map geometry (downloads geoBoundaries)
+npm run map:terrain     # regenerate terrain raster + contours (downloads AWS elevation tiles)
 npm run release:check   # public-release permission gate
 npm run verify          # typecheck + lint + tests
 ```
@@ -91,9 +92,10 @@ src/components UI primitives, map renderer, directory and repeater rows, contact
 src/providers  Directory state + remote-source state, contact sheet
 src/services   CSV parsing/import, file picking, remote fetch, storage, secure credentials
 src/domain     Pure types, search, distance, clustering, bands, phone, remote-config parsing
-src/data       Compliance metadata and generated map geometry (no operator data)
+src/data       Compliance metadata, map geometry and contour data (no operator data)
 src/test       Synthetic fixture used only by tests
-scripts        Map/icon builders and the release gate
+scripts        Map/terrain/icon builders and the release gate
+assets/terrain Generated hillshade and contour assets
 docs           CSV contract, live activity, architecture, privacy and release documentation
 ```
 
@@ -106,12 +108,12 @@ token rotation are documented in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 - A downloaded CSV is validated before it replaces or extends the local directory.
 - Corrupt saved data is ignored rather than crashing the app.
 - Live activity is optional; it degrades to explicit unavailable/stale states.
-- The map uses bundled geoBoundaries geometry, not online tiles.
+- The map uses bundled terrain and geoBoundaries geometry; it never requests tiles.
 
 ## Testing and quality
 
-- 161 Vitest tests cover CSV parsing, import/merge rules, error handling, remote-link parsing,
-  schema validation, search, distance, bands, phone normalisation and map projection.
+- Vitest tests cover CSV parsing, import/merge rules, error handling, remote-link parsing,
+  schema validation, search, distance, bands, phone normalisation, map projection and terrain data.
 - Coverage thresholds: 90% statements/lines/functions, 85% branches.
 - TypeScript strict mode and Expo ESLint pass.
 - All network payloads are validated before they reach app state or storage.
@@ -149,6 +151,9 @@ repository. `src/test/fixtures/dataset.json` is synthetic and used only by tests
 
 ## Attribution
 
+- Terrain: Mapzen / Tilezen Terrain Tiles via AWS Open Data (SRTM, GMTED2010, NED/3DEP, ETOPO1 and
+  other public sources). Hillshade and contours are generated locally; see
+  [docs/TERRAIN.md](docs/TERRAIN.md).
 - Map boundaries: geoBoundaries PAK ADM0/ADM1, ODbL 1.0. Simplified and not authoritative.
 - City gazetteer used by earlier builds: © OpenStreetMap contributors, ODbL 1.0.
 - Icons: generated for this project; no PARS trademark is used.

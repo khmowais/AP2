@@ -53,7 +53,7 @@ domain/              Pure, testable logic
   phone.ts           Number normalisation, tel: and WhatsApp URIs
   format.ts          Frequency/tone/location formatting
 
-data/                Compliance metadata and generated map geometry
+data/                Compliance metadata, map geometry and contour data
 test/fixtures/       Synthetic dataset used only by unit tests
 ```
 
@@ -120,13 +120,18 @@ See [RELEASING.md](RELEASING.md).
 
 - `scripts/build-map-geometry.py` downloads geoBoundaries ADM0/ADM1, simplifies the rings and writes
   `src/data/map/pakistan-geometry.ts`.
-- `components/map/projection.ts` uses Web-Mercator latitude and fits Pakistan's bounding box.
+- `scripts/map/generate-terrain.py` builds the offline hillshade and contour assets from public
+  Terrarium elevation tiles. See [TERRAIN.md](TERRAIN.md).
+- `components/map/projection.ts` uses Web-Mercator latitude and fits Pakistan's bounding box; the
+  terrain raster and contours use the same projection.
 - Cities are grouped (`city | region | rounded coordinates`) and clustered in screen space.
 - Peak heights come from a generated OpenStreetMap extract (`src/data/map/peaks.ts`); labels are
   decluttered by screen distance and appear as you zoom in.
 - An optional Maidenhead grid is computed on the device and clipped to the country outline.
+- Contour detail steps from 2000 m at the national view to 250 m at close zoom; path lists are
+  memoized by interval so panning does not rebuild them.
 - Marker sizes and labels stay screen-constant; geometry paths are memoized.
-- Nothing is requested from a tile provider.
+- Nothing is requested from a tile provider at runtime.
 
 ## Security and privacy
 

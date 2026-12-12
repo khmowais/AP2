@@ -4,7 +4,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Svg, { Circle, ClipPath, Defs, G, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  G,
+  Image as SvgImage,
+  Line,
+  Path,
+  Rect,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import {
   PAKISTAN_BOUNDS,
@@ -12,6 +22,16 @@ import {
   PAKISTAN_PROVINCES,
 } from '@/data/map/pakistan-geometry';
 import { PAKISTAN_PEAKS } from '@/data/map/peaks';
+import { TERRAIN_IMAGE } from '@/data/map/terrain-image';
+import {
+  TERRAIN_ATTRIBUTION,
+  TERRAIN_BOUNDS,
+  TERRAIN_CONTOURS,
+  TERRAIN_LEGEND,
+  contourIntervalForScale,
+  contourLabelsForInterval,
+  contourLevelsForInterval,
+} from '@/data/map/terrain';
 import { clusterScreenPoints, type ScreenCluster } from '@/domain/clusters';
 import { isPointInRings } from '@/domain/geo';
 import { toMaidenheadSquare } from '@/domain/maidenhead';
@@ -21,6 +41,7 @@ import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/
 import { ThemedText } from '@/components/themed-text';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   createProjector,
@@ -122,6 +143,7 @@ export function RadioMap({
   onSelectRepeater,
 }: RadioMapProps) {
   const theme = useTheme();
+  const scheme = useColorScheme();
   const window = useWindowDimensions();
   const [size, setSize] = useState(() => ({
     width: Math.min(window.width, MaxContentWidth),
@@ -195,6 +217,38 @@ export function RadioMap({
       outline: projectOutline(PAKISTAN_OUTLINE, projector.project),
     };
   }, [projector, size.width, size.height]);
+
+  const terrain = useMemo(() => {
+    const northWest = projector.project({
+      latitude: TERRAIN_BOUNDS.maxLatitude,
+      longitude: TERRAIN_BOUNDS.minLongitude,
+    });
+    const southEast = projector.project({
+      latitude: TERRAIN_BOUNDS.minLatitude,
+      longitude: TERRAIN_BOUNDS.maxLongitude,
+    });
+    return {
+      x: northWest.x,
+      y: northWest.y,
+      width: southEast.x - northWest.x,
+      height: southEast.y - northWest.y,
+    };
+  }, [projector]);
+
+  const contourInterval = contourIntervalForScale(viewport.scale);
+  // The interval only changes at zoom thresholds, so the path arrays stay
+  // referentially stable while panning instead of being rebuilt every frame.
+  const contourLevels = useMemo(
+    () => contourLevelsForInterval(contourInterval),
+    [contourInterval],
+  );
+  const contourLabels = useMemo(
+    () => contourLabelsForInterval(contourInterval),
+    [contourInterval],
+  );
+  const contourScaleX = terrain.width / TERRAIN_CONTOURS.width;
+  const contourScaleY = terrain.height / TERRAIN_CONTOURS.height;
+  const isDark = scheme === 'dark';
 
   const cityGroups = useMemo(() => groupOperatorsByCity(operators), [operators]);
 
@@ -536,17 +590,109 @@ export function RadioMap({
               </ClipPath>
             </Defs>
             <G transform={mapTransform}>
+              <SvgImage
+                href={TERRAIN_IMAGE}
+                x={terrain.x}
+                y={terrain.y}
+                width={terrain.width}
+                height={terrain.height}
+                preserveAspectRatio="none"
+              />
+              {isDark ? (
+                <Rect
+                  x={terrain.x}
+                  y={terrain.y}
+                  width={terrain.width}
+                  height={terrain.height}
+                  fill={theme.background}
+                  opacity={0.34}
+                />
+              ) : null}
+
               {geography.provinces.map((province, index) => (
                 <Path
                   key={province.id}
                   d={province.paths.join(' ')}
                   fill={index % 2 === 0 ? theme.mapLand : theme.mapLandAlt}
+                  fillOpacity={isDark ? 0.06 : 0.08}
                   fillRule="evenodd"
                   stroke={theme.mapBorder}
                   strokeWidth={0.7 / viewport.scale}
                   strokeLinejoin="round"
                 />
               ))}
+              <G
+                transform={`translate(${terrain.x}, ${terrain.y}) scale(${contourScaleX}, ${contourScaleY})`}
+                pointerEvents="none">
+                {contourLevels.filter((level) => level.index || level.major).map((level) => (
+                  <Path
+                    key={`contour-halo-${level.m}`}
+                    d={level.d}
+                    fill="none"
+                    stroke={theme.background}
+                    strokeWidth={
+                      ((level.index ? 1.6 : level.major ? 1.1 : 0.7) + 1.2) /
+                      viewport.scale /
+                      contourScaleX
+                    }
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    opacity={level.index ? 0.5 : 0.3}
+                  />
+                ))}
+                {contourLevels.map((level) => (
+                  <Path
+                    key={`contour-${level.m}`}
+                    d={level.d}
+                    fill="none"
+                    stroke={level.index ? theme.mapContourStrong : theme.mapContour}
+                    strokeWidth={
+                      (level.index ? 1.6 : level.major ? 1.1 : 0.7) /
+                      viewport.scale /
+                      contourScaleX
+                    }
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    opacity={level.index ? 0.95 : level.major ? 0.75 : 0.5}
+                  />
+                ))}
+              </G>
+
+              <G pointerEvents="none">
+                {contourLabels.map((label, index) => {
+                  const labelWidth = 28 / viewport.scale;
+                  const labelHeight = 13 / viewport.scale;
+                  return (
+                    <G
+                      key={`contour-label-${label.m}-${index}`}
+                      transform={`translate(${
+                        terrain.x + (label.x / TERRAIN_CONTOURS.width) * terrain.width
+                      }, ${
+                        terrain.y + (label.y / TERRAIN_CONTOURS.height) * terrain.height
+                      }) rotate(${label.angle})`}>
+                      <Rect
+                        x={-labelWidth / 2}
+                        y={-labelHeight / 2}
+                        width={labelWidth}
+                        height={labelHeight}
+                        rx={2 / viewport.scale}
+                        fill={theme.card}
+                        opacity={0.84}
+                      />
+                      <SvgText
+                        x={0}
+                        y={labelHeight / 2 - 3.2 / viewport.scale}
+                        fill={theme.mapContourStrong}
+                        fontSize={9 / viewport.scale}
+                        fontWeight="700"
+                        textAnchor="middle">
+                        {label.m}
+                      </SvgText>
+                    </G>
+                  );
+                })}
+              </G>
+
               {geography.outline.map((path, index) => (
                 <Path
                   key={`outline-${index}`}
@@ -849,8 +995,21 @@ export function RadioMap({
             </View>
           ) : null}
         </View>
+        <View style={styles.terrainLegend}>
+          <View style={styles.terrainRamp}>
+            {TERRAIN_LEGEND.map((stop) => (
+              <View
+                key={stop.label}
+                style={[styles.terrainRampSegment, { backgroundColor: stop.color }]}
+              />
+            ))}
+          </View>
+          <ThemedText type="caption" themeColor="mapLabel">
+            0–8,000 m · {contourInterval} m contours
+          </ThemedText>
+        </View>
         <ThemedText type="caption" themeColor="mapLabel" style={styles.attributionText}>
-          Approximate boundaries · geoBoundaries (ODbL)
+          {TERRAIN_ATTRIBUTION} · boundaries geoBoundaries (ODbL)
         </ThemedText>
       </View>
     </View>
@@ -1049,6 +1208,21 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 1,
+  },
+  terrainLegend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  terrainRamp: {
+    flexDirection: 'row',
+    width: 74,
+    height: 6,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  terrainRampSegment: {
+    flex: 1,
   },
   attributionText: {
     opacity: 0.8,

@@ -38,6 +38,9 @@ yarn-error.*
 .env.*
 !.env.example
 
+# terrain generation cache
+.cache/
+
 # test and build reports
 coverage/
 playwright-report/

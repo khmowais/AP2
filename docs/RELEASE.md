@@ -19,7 +19,8 @@ information, and keep a stable reference in `compliance.json`.
 
 ## 2. No private data in the build
 
-- [ ] `src/data/` contains only `compliance.json` and map geometry.
+- [ ] `src/data/` contains only `compliance.json`, map geometry and contour data.
+- [ ] `assets/terrain/` contains only public terrain raster/contour assets.
 - [ ] No `dataset.json`, `dataset.demo.json`, CSV exports or repeater lists in the repository.
 - [ ] `src/test/fixtures/dataset.json` is synthetic and imported only by tests.
 - [ ] No Worker token, Cloudflare credential, or `.env` with secrets in the repo or build profile.

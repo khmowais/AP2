@@ -29,6 +29,7 @@ export type IconName =
   | 'information-circle-outline'
   | 'locate'
   | 'locate-outline'
+  | 'layers-outline'
   | 'location-outline'
   | 'map'
   | 'map-outline'
@@ -103,6 +104,14 @@ function renderIcon(name: IconName, common: StrokeProps, stroke: string): ReactN
         <>
           <Rect x={4} y={4} width={16} height={16} rx={1} {...common} />
           <Path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" {...common} />
+        </>
+      );
+    case 'layers-outline':
+      return (
+        <>
+          <Path d="m12 3 9 5-9 5-9-5z" {...common} />
+          <Path d="m3 12.5 9 5 9-5" {...common} />
+          <Path d="m3 16.8 9 5 9-5" {...common} />
         </>
       );
     case 'map':

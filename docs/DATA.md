@@ -66,6 +66,9 @@ required permission/documentation files are missing.
 
 ## Licences
 
+- Terrain: Mapzen / Tilezen Terrain Tiles via AWS Open Data (SRTM, GMTED2010, NED/3DEP, ETOPO1
+  and other public sources). Hillshade and contours are generated locally; see
+  [TERRAIN.md](TERRAIN.md). Not for navigation.
 - Map boundaries: geoBoundaries PAK ADM0/ADM1, ODbL 1.0. Simplified and not authoritative.
 - Peak names and heights: © OpenStreetMap contributors, ODbL 1.0. Heights are as tagged in OSM and
   may be approximate.
