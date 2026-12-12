@@ -52,8 +52,6 @@ example
 /ios
 /android
 
-# Private operator and repeater data (never commit)
-/data/source/pakhams_data.csv
-/data/source/repeaters.json
-/data/source/operator-details.json
-/src/data/dataset.json
+# Private directory data (never commit)
+/data/
+/src/data/dataset*.json
