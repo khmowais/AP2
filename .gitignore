@@ -38,6 +38,10 @@ yarn-error.*
 .env.*
 !.env.example
 
+# Python caches
+__pycache__/
+*.pyc
+
 # terrain generation cache
 .cache/
 
