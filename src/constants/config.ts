@@ -1,14 +1,13 @@
 import Constants from 'expo-constants';
 
 /**
- * Optional integration endpoints.
+ * Optional integration endpoint for live repeater activity.
  *
- * Set these in the build environment (for example `.env.local`):
- *   EXPO_PUBLIC_DIRECTORY_DATA_URL=https://example.org/ap2/dataset.json
+ * Set at build time (for example in `.env.local`):
  *   EXPO_PUBLIC_REPEATER_ACTIVITY_URL=https://example.org/ap2/activity
  *
- * When unset, the app stays fully offline and the live-activity panel explains
- * that no repeater control system has been configured.
+ * The directory itself is *not* configured at build time: operators and
+ * repeaters are imported at runtime from a CSV (see docs/CSV-IMPORT.md).
  */
 function readEndpoint(value: string | undefined): string | null {
   const trimmed = value?.trim();
@@ -29,13 +28,11 @@ function readEndpoint(value: string | undefined): string | null {
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
 
 export const appConfig = {
-  directoryDataUrl:
-    readEndpoint(process.env.EXPO_PUBLIC_DIRECTORY_DATA_URL) ??
-    readEndpoint(typeof extra.directoryDataUrl === 'string' ? extra.directoryDataUrl : undefined),
   repeaterActivityUrl:
     readEndpoint(process.env.EXPO_PUBLIC_REPEATER_ACTIVITY_URL) ??
     readEndpoint(typeof extra.repeaterActivityUrl === 'string' ? extra.repeaterActivityUrl : undefined),
   requestTimeoutMs: 12_000,
+  remoteTimeoutMs: 25_000,
   activityPollIntervalMs: 20_000,
   activityStaleAfterMs: 90_000,
   automaticSyncIntervalMs: 6 * 60 * 60 * 1000,
