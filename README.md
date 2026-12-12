@@ -3,23 +3,22 @@
 A Pakistan-wide amateur radio directory and offline-first map for Android, iOS and web.
 
 The app **ships with no operator or repeater data**. Directories are imported at runtime from a
-single CSV file — either from phone storage or from a private remote source behind a Cloudflare
-Worker. Imported records are stored on the device and remain available offline.
+single CSV file — either from phone storage or from a remote data source. Imported records are stored on the device and remain available offline.
 
-> **Data & privacy.** Phone numbers and locations are only published with consent. The repository
-> contains no operator dataset, repeater records or production credentials. See
+> **Data & privacy.** The repository
+> contains no operator dataset or repeater records. See
 > [docs/DATA.md](docs/DATA.md) and [docs/CSV-IMPORT.md](docs/CSV-IMPORT.md).
 
 ## Features
 
-- **Import from phone** — pick a CSV with the system file picker (no storage permission needed).
-- **Remote import** — apply a private configuration link, then download the latest CSV over HTTPS
+- **Import from phone:** pick a CSV with the system file picker (no storage permission needed).
+- **Remote import:** apply a private configuration link, then download the latest CSV over HTTPS
   with a bearer token. Updating the CSV in the private Cloudflare KV store is enough: users press **Download / update** when you
   tell them; the app never polls for data in the background.
 - **Update checks** — at most once a day on launch, the app reads the latest GitHub Release and
   shows a dismissible "update available" card with the APK link.
-- **Secure token storage** — the shared token is stored with `expo-secure-store` (Android Keystore /
-  iOS Keychain), never in the bundle or AsyncStorage.
+- **Secure token storage:** the shared token is stored with `expo-secure-store` (Android Keystore /
+  iOS Keychain), never in bundle or AsyncStorage.
 - **Operator directory** — callsign-first lookup plus name, city, region and band search.
 - **Real offline terrain** — a bundled hillshaded elevation model with hypsometric tints and vector
   contour lines (250–2000 m by zoom), plus city clusters, repeater pins, labelled peak heights and an
