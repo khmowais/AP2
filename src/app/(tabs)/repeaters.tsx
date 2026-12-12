@@ -125,7 +125,7 @@ export default function RepeatersScreen() {
             <EmptyState
               icon="radio-outline"
               title="No repeaters match"
-              message="Try another band or mode. Repeater data can be updated from the Data screen."
+              message="Try another band or mode."
               actionLabel={filter === 'all' ? undefined : 'Show all repeaters'}
               onAction={filter === 'all' ? undefined : () => setFilter('all')}
             />

@@ -26,7 +26,7 @@ export function LiveActivityBanner({ compact = false }: LiveActivityBannerProps)
         tone="neutral"
         icon="radio-outline"
         title="Live activity not connected"
-        message="No PARS repeater control endpoint is configured for this build. Repeater data still works offline; live status appears once the integration endpoint is set."
+        message="Live status is not configured in this build. Repeater data still works offline."
       />
     );
   }

@@ -89,7 +89,7 @@ export default function OperatorScreen() {
             tone="neutral"
             icon="call-outline"
             title="No phone number on file"
-            message="Contact details appear here once they are added to the directory. Ask PARS or the operator to publish a number they are happy to be reached on."
+            message="No contact details are published for this operator."
           />
         </View>
       )}

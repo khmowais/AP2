@@ -151,7 +151,7 @@ export default function RepeaterScreen() {
             tone="neutral"
             icon="radio-outline"
             title="No live control system configured"
-            message="This build does not have a PARS repeater control endpoint. The app shows static repeater data rather than inventing activity."
+            message="Live status is not available in this build."
           />
         ) : activity.status === 'offline' ? (
           <InfoBanner

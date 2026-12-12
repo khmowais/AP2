@@ -540,7 +540,7 @@ function Field({
 
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: 120,
+    paddingBottom: Spacing.five,
   },
   section: {
     gap: Spacing.two,
