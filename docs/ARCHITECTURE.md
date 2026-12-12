@@ -26,6 +26,7 @@ components/          Presentation
 providers/           Application state
   directory-provider Directory data, cache hydration, optional sync
   activity-provider  Optional live activity polling and cache
+  contact-provider   Shared contact sheet (copy, call, WhatsApp)
 
 services/            I/O boundaries
   directory-service  Bundled loading, remote fetch, validation
@@ -38,6 +39,8 @@ domain/              Pure, testable logic
   distance.ts        Haversine, formatting, radius filtering
   clusters.ts        Screen-space marker clustering
   activity.ts        Activity lookups and relative timestamps
+  capabilities.ts    Band grouping, ordering and summaries
+  phone.ts           Phone normalisation, tel: and WhatsApp URIs
   format.ts          Frequency/tone/location formatting
 
 data/                Generated and curated data

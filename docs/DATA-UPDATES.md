@@ -132,10 +132,13 @@ rejected.
 | `country`, `countryCode` | Country name + ISO alpha-2 |
 | `location` | `{latitude, longitude}` or `null` |
 | `locationPrecision` | `city`, `approximate`, `exact` or `none` |
+| `phone` | Optional; digits with `+`, spaces, `-`, `(`, `)`; 7–24 chars |
+| `capabilities` | Optional array of bands: `HF`, `160m`…`10m`, `6m`, `2m`, `70cm`, `23cm`, `13cm` |
 | `sourceRow`, `sourceCity`, `notes` | Optional traceability fields |
 
 Do not send precise home addresses or coordinates unless PARS and the operator have approved that
-publication. City-level is the intended default.
+publication. City-level is the intended default. Only include a `phone` value when the operator has
+consented to being contacted on it.
 
 ### Repeater
 

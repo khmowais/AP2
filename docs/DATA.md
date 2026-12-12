@@ -62,6 +62,30 @@ Resulting counts:
 | Unmapped records | 1 (USA) |
 | Distinct cities | 24 |
 
+### Contact details and bands
+
+Contact numbers and operating bands live in a **separate private file**,
+`data/source/operator-details.json`, keyed by callsign:
+
+```json
+{
+  "operators": {
+    "AP2TEST": {
+      "phone": "+92 300 0000000",
+      "capabilities": ["HF", "40m", "2m", "70cm"]
+    }
+  }
+}
+```
+
+- The file is gitignored; `data/source/operator-details.example.json` documents the shape.
+- The build fails if the file names a callsign that is not in the operator list, contains an
+  unsupported band, or has a malformed phone number.
+- **Only publish a number with that operator's consent.** Record how consent was obtained.
+- Phone numbers are optional. Operators without a number simply have no contact actions.
+- Supported bands: `HF`, `160m`, `80m`, `60m`, `40m`, `30m`, `20m`, `17m`, `15m`, `12m`, `10m`,
+  `6m`, `2m`, `70cm`, `23cm`, `13cm`.
+
 ### Locations
 
 Coordinates are **city-centre approximations**, retrieved from OpenStreetMap Nominatim on
@@ -101,6 +125,9 @@ Never edit `src/data/dataset.json` by hand; it is generated.
 - Public data contains operator names, callsigns and city-level locations from the source list.
 - Exact addresses, phone numbers, emails and precise coordinates are not collected.
 - Device location is never stored or uploaded.
+- Phone numbers are personal data. Never publish one without consent, and remove it immediately on
+  request. Withdrawal means deleting the entry from `data/source/operator-details.json` and
+  rebuilding.
 - If an operator or PARS requests removal, remove the record in `data/source` (or mark it excluded in
   the build script), rebuild, publish a new dataset version, and let clients replace their cache.
   Because clients keep a cached copy, a removal should also bump the remote dataset `generatedAt`
@@ -111,6 +138,8 @@ Never edit `src/data/dataset.json` by hand; it is generated.
 ## Licences
 
 - Operator list: CC0 1.0 per the Kaggle mirror metadata; PARS permission recorded.
+- Phone numbers and band lists: supplied by operators/keepers with consent; not redistributed
+  outside the private build.
 - Demo fixture: synthetic, created for this project.
 - City coordinates: © OpenStreetMap contributors, ODbL 1.0 (via Nominatim).
 - Repeater listings: consult OpenAPRS terms; the app does not relicense them.

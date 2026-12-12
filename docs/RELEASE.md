@@ -32,6 +32,8 @@ scope must say so and the build must be trimmed to match.
 - [ ] Confirm `sources` includes attribution, licence and retrieval dates.
 - [ ] Bump the dataset `version` and `generatedAt`.
 - [ ] Process any operator/PARS removal requests before publishing.
+- [ ] Confirm every published phone number has recorded operator consent.
+- [ ] Confirm band lists are current and use only the supported band names.
 
 ## 3. Compliance and privacy
 
@@ -80,6 +82,10 @@ Test on at least one small Android device and one iPhone (or a representative si
 - [ ] Operator clusters show correct counts; tapping opens the city list.
 - [ ] Repeater pins open details; live dot appears only with real activity.
 - [ ] Callsign lookup: exact, prefix, partial, slash-separated portable call.
+- [ ] Band filter narrows results and combines with region and search.
+- [ ] Contact sheet: copy writes the number, Call opens the dialler, WhatsApp opens click-to-chat.
+- [ ] Operators without a number show no contact actions.
+- [ ] Local numbers (`0300…`), `+92…`, `0092…` and overseas numbers all produce valid links.
 - [ ] Name/city/region search and empty states.
 - [ ] Nearby discovery with permission granted, denied, services off, and manual city selection.
 - [ ] Distance values are plausible and labelled approximate.

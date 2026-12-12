@@ -18,6 +18,10 @@ activity integration.
   repeater pins. No online map tiles are required, so the map itself works offline.
 - **Local discovery** — use foreground location or pick a city you are travelling to, then find
   operators within 25/50/100/250 km.
+- **Contact actions** — where an operator has consented to publish a number, copy it, open the
+  dialler, or start a WhatsApp chat. Nothing is sent automatically.
+- **Operating bands** — each operator can list the bands they work (HF through 23 cm), with a band
+  filter in the directory.
 - **Repeater directory** — frequency, input/offset, tone, mode, band, location, source and
   verification state. Listings are explicitly marked unverified.
 - **Live repeater activity (optional)** — polls a configured PARS repeater control endpoint and
@@ -75,7 +79,8 @@ Contracts:
 
 ## Data
 
-The real directory is generated from private source files that are **not committed**:
+The real directory is generated from private source files that are **not committed** (including
+optional `data/source/operator-details.json` for phone numbers and bands):
 
 - The 2023 PARS list has 101 source rows.
 - Two rows each contain two operators, producing **103 callsign records** in the private build.
@@ -121,8 +126,8 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Testing and quality
 
-- 72 Vitest tests cover the data contract, schema validation, search ranking, distance maths,
-  clustering, formatting, activity states and map projection.
+- 96 Vitest tests cover the data contract, schema validation, search ranking, distance maths,
+  clustering, formatting, activity states, band grouping, phone normalisation and map projection.
 - Coverage thresholds are enforced at 90% statements/lines/functions and 85% branches.
 - TypeScript strict mode and Expo ESLint pass.
 - Network integrations are validated with Zod before entering app state or the cache.
@@ -130,6 +135,8 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Privacy and security
 
 - Only city-level operator locations from the source data are stored.
+- Phone numbers are included only with operator consent; calling, messaging and copying happen only
+  when the user taps the action.
 - Foreground location permission is requested only when the user taps "Near me"/"Use my location".
 - Coordinates are kept in memory for the session and are never persisted or transmitted.
 - Remote payloads are untrusted and schema-validated.
