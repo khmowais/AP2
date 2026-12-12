@@ -1,0 +1,17 @@
+# Deploy with:
+#   npx wrangler deploy --config cloudflare/wrangler.toml
+#
+# The AP2_TOKEN secret is NOT stored here. Set it with:
+#   npx wrangler secret put AP2_TOKEN --config cloudflare/wrangler.toml
+#
+# Replace <ACCOUNT_SUBDOMAIN> with the account's workers.dev subdomain or remove
+# `workers_dev` and attach a custom domain instead.
+
+name = "ap2-directory-data"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "AP2_DATA"
+id = "4aaf750a668d4a408f189b97573df9cb"

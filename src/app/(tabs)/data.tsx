@@ -255,7 +255,7 @@ export default function DataScreen() {
       </View>
 
       <View style={styles.section}>
-        <SectionTitle title="Remote data source" caption="Cloudflare Worker + private R2 CSV" />
+        <SectionTitle title="Remote data source" caption="Cloudflare Worker + private KV store" />
 
         {directory.remote ? (
           <Card style={styles.stack}>
