@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { PAKISTAN_BOUNDS } from '@/data/map/pakistan-geometry';
+import { createProjector } from '@/components/map/projection';
+
 import {
   TERRAIN_BOUNDS,
   TERRAIN_CONTOUR_INTERVAL_M,
@@ -16,6 +19,22 @@ describe('terrain contour data', () => {
     expect(TERRAIN_BOUNDS.maxLongitude).toBeGreaterThan(77.12);
     expect(TERRAIN_BOUNDS.minLatitude).toBeLessThan(23.8);
     expect(TERRAIN_BOUNDS.maxLatitude).toBeGreaterThan(37.08);
+  });
+
+  it('projects with the same Web Mercator aspect as the raster', () => {
+    const projector = createProjector(390, 600, PAKISTAN_BOUNDS);
+    const northWest = projector.project({
+      latitude: TERRAIN_BOUNDS.maxLatitude,
+      longitude: TERRAIN_BOUNDS.minLongitude,
+    });
+    const southEast = projector.project({
+      latitude: TERRAIN_BOUNDS.minLatitude,
+      longitude: TERRAIN_BOUNDS.maxLongitude,
+    });
+    expect((southEast.x - northWest.x) / (southEast.y - northWest.y)).toBeCloseTo(
+      TERRAIN_CONTOURS.width / TERRAIN_CONTOURS.height,
+      3,
+    );
   });
 
   it('uses the same bounding box as the raster asset', () => {
