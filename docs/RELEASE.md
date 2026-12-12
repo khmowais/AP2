@@ -46,7 +46,7 @@ Local:
 Remote:
 
 - [ ] Applying the configuration link stores the token (status shows "Android Keystore").
-- [ ] "Download / update data" succeeds against the Worker with the bearer token.
+- [ ] "Update directory" succeeds against the Worker with the bearer token.
 - [ ] Wrong/revoked token shows the "request a new link" message (HTTP 401/403).
 - [ ] Missing CSV (404), wrong content type, and oversized files are rejected.
 - [ ] Replacing the CSV in the KV store is picked up by the next download without changing the link or APK.
@@ -122,7 +122,7 @@ Before merging to `main`:
 - [ ] `expo.version` is bumped if users should see a new version.
 - [ ] No import data is baked into assets; a fresh install starts empty.
 - [ ] The GitHub release contains the APK asset named `ap2-directory-v<version>-b<build>.apk`.
-- [ ] The in-app update banner appears on an older build after publication.
+- [ ] Settings shows an available update after a manual check on an older build.
 - [ ] The privacy policy and support contact are current.
 
 Users install updates by opening the APK from the release. No store listing is involved.
@@ -131,7 +131,7 @@ Users install updates by opening the APK from the release. No store listing is i
 
 - [ ] New CSV is validated by importing it on a test device first.
 - [ ] The KV value is replaced (same key); the Worker serves the new content.
-- [ ] No new configuration link is needed; tell users to press **Data → Download / update**.
+- [ ] No new configuration link is needed; tell users to press **Settings → Update directory**.
 - [ ] Keep the previous CSV for rollback.
 - [ ] The CSV contains no records outside the permission scope.
 

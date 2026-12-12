@@ -13,7 +13,7 @@ single CSV file — either from phone storage or from a remote data source. Impo
 
 - **Import from phone:** pick a CSV with the system file picker (no storage permission needed).
 - **Remote import:** apply a private configuration link, then download the latest CSV over HTTPS
-  with a bearer token. Updating the CSV in the private Cloudflare KV store is enough: users press **Download / update** when you
+  with a bearer token. Updating the CSV in the private Cloudflare KV store is enough: users press **Update directory** when you
   tell them; the app never polls for data in the background.
 - **Manual update check** — Settings can read the latest GitHub Release on request. The app never
   contacts GitHub automatically at launch.

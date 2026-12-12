@@ -10,7 +10,7 @@ APKs; nothing is uploaded to a store.
 | `staging` | Work in progress and device testing | CI runs; a **debug-signed** APK is published as a GitHub **pre-release** (`staging` tag) |
 | `main` | Production | CI runs; a **release-signed** APK is published as the **latest** GitHub release |
 
-The in-app update checker reads the latest **published** release, so staging pre-releases are
+The in-app update checker (run from Settings) reads the latest **published** release, so staging pre-releases are
 ignored by users.
 
 Recommended flow:
@@ -80,7 +80,7 @@ key, so it needs no secrets.
   and the Settings screen shows the release notes with a **Download update** button.
 - No push notifications, no background service, no identifiers. The user opens the APK to install;
   imported directory data is kept.
-- Users can also tap **Check for updates** in Data → App updates.
+- Users can also tap **Check now** in Settings → App updates.
 
 There is no silent self-install: Android requires the user to confirm an APK install, and the app
 deliberately avoids the sensitive `REQUEST_INSTALL_PACKAGES` permission.
@@ -114,7 +114,7 @@ private, the client would need a token, which is out of scope.
 The app **does not sync data automatically**. Data updates are a deliberate action:
 
 1. Update the CSV and replace the KV value (or hand the CSV to users).
-2. Tell users to open **Data → Download / update data** (or import the file).
+2. Tell users to open **Settings → Update directory** (or import the file).
 3. The last successful sync date and import summary are shown on the Settings screen.
 
 No background polling, no periodic requests to the data source.

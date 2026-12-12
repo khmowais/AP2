@@ -169,6 +169,7 @@ export default function MapScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.toolbarScroll}
           contentContainerStyle={styles.toolbarContent}>
           <Chip
             label="All"
@@ -209,8 +210,11 @@ export default function MapScreen() {
           {location.status === 'requesting' ? (
             <ActivityIndicator size="small" color={theme.onBrand} />
           ) : (
-            <Icon name="locate" size={22} color={theme.onBrand} />
+            <Icon name="locate" size={20} color={theme.onBrand} />
           )}
+          <ThemedText type="button" style={{ color: theme.onBrand }}>
+            Near me
+          </ThemedText>
         </Pressable>
       </View>
 
@@ -379,9 +383,14 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingRight: Spacing.two,
   },
+  toolbarScroll: {
+    flex: 1,
+  },
   nearButton: {
-    width: 48,
-    height: 48,
+    flexDirection: 'row',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 12,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',

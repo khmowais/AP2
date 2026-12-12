@@ -829,7 +829,7 @@ export function RadioMap({
       <View style={styles.controls} pointerEvents="box-none">
         <MapControl icon="add" label="Zoom in" onPress={() => zoomBy(1.4)} />
         <MapControl icon="remove" label="Zoom out" onPress={() => zoomBy(1 / 1.4)} />
-        <MapControl icon="scan-outline" label="Reset map view" onPress={resetViewport} />
+        <MapControl icon="scan-outline" label="Reset map view" text="Reset" onPress={resetViewport} />
       </View>
 
       <View style={styles.legend} pointerEvents="none">
@@ -871,10 +871,12 @@ export function RadioMap({
 function MapControl({
   icon,
   label,
+  text,
   onPress,
 }: {
   icon: IconName;
   label: string;
+  text?: string;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -887,10 +889,16 @@ function MapControl({
       onPress={onPress}
       style={({ pressed }) => [
         styles.controlButton,
+        text && styles.controlButtonWide,
         { backgroundColor: theme.card, borderColor: theme.border },
         pressed && styles.controlPressed,
       ]}>
-      <Icon name={icon} size={23} color={theme.text} />
+      <Icon name={icon} size={text ? 20 : 23} color={theme.text} />
+      {text ? (
+        <ThemedText type="caption" themeColor="text" style={styles.controlText}>
+          {text}
+        </ThemedText>
+      ) : null}
     </Pressable>
   );
 }
@@ -985,6 +993,15 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  controlButtonWide: {
+    width: 'auto',
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  controlText: {
+    fontWeight: '700',
   },
   controlPressed: {
     opacity: 0.7,

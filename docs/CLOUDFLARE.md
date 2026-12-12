@@ -119,7 +119,7 @@ curl -i -H "Authorization: Bearer $(cat /path/to/worker-token.txt)" \
   https://<worker>/directory.csv | head
 ```
 
-Then apply the link in the app (Data → Remote data source) and press **Download / update data**.
+Then apply the link in the app (Settings → Set up private source) and press **Update directory**.
 
 ## Updating the data
 
@@ -132,7 +132,7 @@ npx --yes wrangler@latest kv key put directory.csv \
   --config cloudflare/wrangler.toml
 ```
 
-Tell users to open **Data → Download / update data**. The app does not poll automatically.
+Tell users to open **Settings → Update directory**. The app does not poll automatically.
 
 ## Token rotation
 

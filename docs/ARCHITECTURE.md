@@ -31,7 +31,7 @@ providers/           Application state
   directory-provider Directory, import, remote sync, configuration
   activity-provider  Optional live activity polling and cache
   contact-provider   Shared contact sheet
-  update-provider    Daily GitHub release check and update banner
+  update-provider    Manual GitHub release check and cached update state
 
 services/            I/O boundaries
   csv.ts             RFC 4180 parser and writer
@@ -95,9 +95,9 @@ The client only implements the consumer side:
 2. `parseRemoteConfigLink` validates the endpoint (HTTPS, no embedded credentials) and the token.
 3. The endpoint/label/date are stored in AsyncStorage; the token goes to `expo-secure-store`
    (Android Keystore).
-4. **Download / update** fetches the endpoint with `Authorization: Bearer …`, validates the content
+4. **Update directory** fetches the endpoint with `Authorization: Bearer …`, validates the content
    type and size, then runs the same import pipeline.
-5. Data is only fetched when the user presses **Download / update**. There is no periodic sync and
+5. Data is only fetched when the user presses **Update directory**. There is no periodic sync and
    no launch-time data request. Replacing the KV value publishes new data without a new link or
    APK; users are told when to update.
 6. Clearing the configuration deletes both the token and the endpoint. Imported records remain.

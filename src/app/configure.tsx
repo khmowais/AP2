@@ -87,7 +87,7 @@ export default function ConfigureScreen() {
             tone="neutral"
             icon="link-outline"
             title="No configuration found"
-            message="Open the private configuration link on this device, or paste it in Data → Remote data source."
+            message="Open the private configuration link on this device, or paste it in Settings → Set up private source."
           />
         ) : null}
 
