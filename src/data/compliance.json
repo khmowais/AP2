@@ -1,0 +1,13 @@
+{
+  "publicReleaseApproved": true,
+  "parsPermission": {
+    "requiredFrom": "Pakistan Amateur Radio Society (PARS) management",
+    "status": "granted",
+    "scope": "Public release of the AP2 Directory app and the bundled PARS 2023 operator seed.",
+    "grantedAt": "2026-12-12",
+    "grantedBy": "PARS management (owner-attested)",
+    "evidenceReference": "Owner attestation recorded 2026-12-12. Keep the written approval on file."
+  },
+  "notice": "Operator data is published with permission from PARS management. AP2 Directory is an independent project and is not an official PARS product.",
+  "privacy": "Only city-level locations from the source dataset are shown. The app does not store precise operator addresses. Device location is used on-device only to sort operators by distance; it is never uploaded or shared."
+}

@@ -1,0 +1,78 @@
+import type { Operator } from '@/domain/types';
+
+/** Uppercase, trim and strip diacritics so callsign and name searches are forgiving. */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+function bestTokenScore(operator: Operator, token: string): number | null {
+  const callsign = normalizeSearchText(operator.callsign);
+  const name = normalizeSearchText(operator.name);
+  const city = normalizeSearchText(operator.city);
+  const region = normalizeSearchText(operator.region ?? '');
+  const country = normalizeSearchText(operator.country);
+
+  if (callsign === token) return 0;
+  if (callsign.startsWith(token)) return 10;
+  if (callsign.includes(token)) return 20;
+  if (name.startsWith(token)) return 30;
+  if (name.includes(token)) return 40;
+  if (city.startsWith(token)) return 50;
+  if (city.includes(token)) return 60;
+  if (region.startsWith(token)) return 70;
+  if (region.includes(token)) return 80;
+  if (country.startsWith(token)) return 90;
+  if (country.includes(token)) return 100;
+  return null;
+}
+
+export function scoreOperator(operator: Operator, query: string): number | null {
+  const normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.length === 0) return 0;
+
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+  if (tokens.length === 0) return 0;
+
+  let total = 0;
+  for (const token of tokens) {
+    const score = bestTokenScore(operator, token);
+    if (score === null) return null;
+    total += score;
+  }
+  return total;
+}
+
+/** Callsign-first search across callsign, operator name, city, region and country. */
+export function searchOperators(operators: readonly Operator[], query: string): Operator[] {
+  const normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.length === 0) return [...operators];
+
+  return operators
+    .map((operator) => ({ operator, score: scoreOperator(operator, normalizedQuery) }))
+    .filter((candidate): candidate is { operator: Operator; score: number } => {
+      return candidate.score !== null;
+    })
+    .sort(
+      (left, right) =>
+        left.score - right.score || left.operator.callsign.localeCompare(right.operator.callsign),
+    )
+    .map((candidate) => candidate.operator);
+}
+
+/** True when a query exactly identifies a callsign, including slash-separated portable calls. */
+export function findExactCallsign(
+  operators: readonly Operator[],
+  query: string,
+): Operator | undefined {
+  const normalizedQuery = normalizeSearchText(query).replace(/\s+/g, '');
+  if (normalizedQuery.length === 0) return undefined;
+  return operators.find((operator) => {
+    const callsign = normalizeSearchText(operator.callsign).replace(/\s+/g, '');
+    return callsign === normalizedQuery || callsign.split('/').includes(normalizedQuery);
+  });
+}
