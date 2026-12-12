@@ -103,8 +103,8 @@ private, the client would need a token, which is out of scope.
 - This is a minified **release build** signed with the debug key, so it runs standalone (no Metro).
   Uninstall the previous staging build (or the production build) before installing it.
 - Both staging and production publish one APK per ABI: `arm64-v8a` and `armeabi-v7a`. R8, resource
-  shrinking, bundle compression and ABI splits keep each download near 10 MB and the installed app
-  near 30 MB. The app selects the matching APK with `react-native-device-info`.
+  shrinking, bundle compression and ABI splits keep each download near 15 MB and the installed app
+  near 35 MB. The app selects the matching APK with `react-native-device-info`.
 - Installed size will always be larger than the download because Android extracts native libraries;
   split APKs avoid carrying the other architecture.
 - Never enable "latest" for it; pre-releases are excluded by the app's update check.

@@ -630,11 +630,8 @@ export function RadioMap({
                     d={level.d}
                     fill="none"
                     stroke={theme.background}
-                    strokeWidth={
-                      ((level.index ? 1.6 : level.major ? 1.1 : 0.7) + 1.2) /
-                      viewport.scale /
-                      contourScaleX
-                    }
+                    strokeWidth={(level.index ? 1.6 : level.major ? 1.1 : 0.7) + 1.2}
+                    vectorEffect="non-scaling-stroke"
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     opacity={level.index ? 0.5 : 0.3}
@@ -646,11 +643,8 @@ export function RadioMap({
                     d={level.d}
                     fill="none"
                     stroke={level.index ? theme.mapContourStrong : theme.mapContour}
-                    strokeWidth={
-                      (level.index ? 1.6 : level.major ? 1.1 : 0.7) /
-                      viewport.scale /
-                      contourScaleX
-                    }
+                    strokeWidth={level.index ? 1.6 : level.major ? 1.1 : 0.7}
+                    vectorEffect="non-scaling-stroke"
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     opacity={level.index ? 0.95 : level.major ? 0.75 : 0.5}

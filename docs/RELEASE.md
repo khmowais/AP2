@@ -93,8 +93,8 @@ Test on at least one Android device/emulator and one iPhone or simulator, plus w
 - [ ] Map pins, clusters, zoom and reset work with imported data.
 - [ ] Peak triangles and height labels declutter correctly; the Maidenhead grid toggle labels squares
       when zoomed in.
-- [ ] The staging APK installs and opens without a Metro server; the correct ABI APK is under ~15 MB
-      and the installed app is around 30 MB.
+- [ ] The staging APK installs and opens without a Metro server; the correct ABI APK is under ~16 MB
+      and the installed app is around 35 MB.
 - [ ] Repeaters list and detail show frequencies, tones and live states correctly.
 - [ ] Data screen shows current status, last successful sync, and import summaries.
 - [ ] Dark mode and large text remain legible; controls have adequate tap targets.
