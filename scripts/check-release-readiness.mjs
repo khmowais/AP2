@@ -2,86 +2,113 @@
 /**
  * Hard gate for public distribution.
  *
- * This script intentionally fails until written PARS permission is recorded in
- * src/data/compliance.json. Do not bypass it for app-store or public hosting
- * builds.
+ * Checks that written PARS permission is recorded and that the release does not
+ * bundle private directory data or credentials.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMPLIANCE_PATH = resolve(ROOT, 'src/data/compliance.json');
 
-function fail(message) {
-  console.error(`RELEASE BLOCKED: ${message}`);
+const REQUIRED_DOCS = [
+  'docs/CSV-IMPORT.md',
+  'docs/DATA.md',
+  'docs/LIVE-ACTIVITY.md',
+  'docs/RELEASE.md',
+  'docs/ARCHITECTURE.md',
+];
+
+const FORBIDDEN_BUNDLED_DATA = [
+  'src/data/dataset.json',
+  'src/data/dataset.demo.json',
+  'src/data/operators.json',
+  'src/data/repeaters.json',
+  'data/source',
+];
+
+function walk(directory) {
+  if (!existsSync(directory)) return [];
+  const entries = [];
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    const stats = statSync(path);
+    if (stats.isDirectory()) entries.push(...walk(path));
+    else entries.push(path);
+  }
+  return entries;
 }
 
 function main() {
-  if (!existsSync(COMPLIANCE_PATH)) {
-    fail('src/data/compliance.json is missing');
-    process.exit(1);
-  }
-
-  const compliance = JSON.parse(readFileSync(COMPLIANCE_PATH, 'utf8'));
-  const permission = compliance.parsPermission ?? {};
   const errors = [];
 
-  if (compliance.publicReleaseApproved !== true) {
-    errors.push('publicReleaseApproved must be true');
-  }
-  if (permission.status !== 'granted') {
-    errors.push('parsPermission.status must be "granted"');
-  }
-  if (!permission.grantedBy || typeof permission.grantedBy !== 'string') {
-    errors.push('parsPermission.grantedBy is required');
-  }
-  if (!permission.grantedAt || Number.isNaN(Date.parse(permission.grantedAt))) {
-    errors.push('parsPermission.grantedAt must be an ISO date');
-  }
-  if (!permission.scope || typeof permission.scope !== 'string') {
-    errors.push('parsPermission.scope is required (what may be published and where)');
-  }
-  if (!permission.evidenceReference || typeof permission.evidenceReference !== 'string') {
-    errors.push('parsPermission.evidenceReference is required');
+  if (!existsSync(COMPLIANCE_PATH)) {
+    errors.push('src/data/compliance.json is missing');
+  } else {
+    const compliance = JSON.parse(readFileSync(COMPLIANCE_PATH, 'utf8'));
+    const permission = compliance.parsPermission ?? {};
+
+    if (compliance.publicReleaseApproved !== true) {
+      errors.push('publicReleaseApproved must be true');
+    }
+    if (permission.status !== 'granted') {
+      errors.push('parsPermission.status must be "granted"');
+    }
+    if (!permission.grantedBy) errors.push('parsPermission.grantedBy is required');
+    if (!permission.grantedAt || Number.isNaN(Date.parse(permission.grantedAt))) {
+      errors.push('parsPermission.grantedAt must be an ISO date');
+    }
+    if (!permission.scope) errors.push('parsPermission.scope is required');
+    if (!permission.evidenceReference) {
+      errors.push('parsPermission.evidenceReference is required');
+    }
   }
 
-  const requiredDocs = [
-    'docs/DATA.md',
-    'docs/DATA-UPDATES.md',
-    'docs/LIVE-ACTIVITY.md',
-    'docs/RELEASE.md',
-    'docs/ARCHITECTURE.md',
-  ];
-  for (const doc of requiredDocs) {
+  for (const doc of REQUIRED_DOCS) {
     if (!existsSync(resolve(ROOT, doc))) {
       errors.push(`required release documentation is missing: ${doc}`);
     }
   }
 
-  const datasetPath = resolve(ROOT, 'src/data/dataset.json');
-  if (!existsSync(datasetPath)) {
-    errors.push('src/data/dataset.json is missing');
-  } else {
-    const dataset = JSON.parse(readFileSync(datasetPath, 'utf8'));
-    if (!Array.isArray(dataset.operators) || dataset.operators.length === 0) {
-      errors.push('bundled dataset has no operators');
+  for (const relative of FORBIDDEN_BUNDLED_DATA) {
+    if (existsSync(resolve(ROOT, relative))) {
+      errors.push(`private/bundled directory data found at ${relative}`);
     }
-    if (!Array.isArray(dataset.sources) || dataset.sources.length === 0) {
-      errors.push('bundled dataset has no sources');
+  }
+
+  const runtimeSources = [
+    ...walk(resolve(ROOT, 'src')),
+  ].filter((path) => path.endsWith('.json'));
+
+  for (const path of runtimeSources) {
+    const relative = path.replace(`${ROOT}/`, '');
+    if (relative.includes('/test/') || relative.endsWith('compliance.json')) continue;
+    const contents = readFileSync(path, 'utf8');
+    if (/"callsign"\s*:/.test(contents) || /"outputFrequencyMHz"\s*:/.test(contents)) {
+      errors.push(`bundled JSON appears to contain directory records: ${relative}`);
+    }
+  }
+
+  const envFile = resolve(ROOT, '.env');
+  if (existsSync(envFile)) {
+    const contents = readFileSync(envFile, 'utf8');
+    if (/token|secret|password/i.test(contents)) {
+      errors.push('.env contains a value that looks like a secret; keep secrets out of the build');
     }
   }
 
   if (errors.length > 0) {
-    console.error('Public release is not permitted yet.\n');
+    console.error('Release checks failed.\n');
     for (const error of errors) console.error(` - ${error}`);
-    console.error(
-      '\nRecord the permission and evidence in src/data/compliance.json, then re-run this check.',
-    );
+    console.error('\nFix these items, then re-run `npm run release:check`.');
     process.exit(1);
   }
 
-  console.log('Release gate passed: PARS permission and release prerequisites are recorded.');
+  console.log('Release checks passed:');
+  console.log(' - PARS permission and evidence are recorded');
+  console.log(' - no directory dataset or private data is bundled');
+  console.log(' - required documentation is present');
 }
 
 main();
