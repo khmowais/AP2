@@ -22,7 +22,8 @@ Worker. Imported records are stored on the device and remain available offline.
   iOS Keychain), never in the bundle or AsyncStorage.
 - **Operator directory** — callsign-first lookup plus name, city, region and band search.
 - **Interactive offline map** — bundled vector map of Pakistan with pan, pinch zoom, city clusters
-  and repeater pins. No online map tiles or API keys.
+  and repeater pins. Includes labelled peak heights (K2, Nanga Parbat, …) and an optional Maidenhead
+  grid. No online map tiles or API keys.
 - **Local discovery** — use foreground location or pick a city, then find operators within
   25/50/100/250 km.
 - **Contact actions** — copy a number, open the dialler, or start a WhatsApp chat where the operator
@@ -117,7 +118,8 @@ token rotation are documented in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## Android release
 
-- Package: `org.ap2directory.app`.
+- Package: `org.ap2directory.app`; release builds target `arm64-v8a` and `armeabi-v7a`, with R8,
+  resource shrinking and bundle compression enabled to keep the APK small.
 - No private data or credentials are bundled. Verify with `npm run release:check` and by inspecting
   the exported bundle.
 - CSV import uses the Storage Access Framework, so the app does not request storage permissions.

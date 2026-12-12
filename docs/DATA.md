@@ -67,5 +67,7 @@ required permission/documentation files are missing.
 ## Licences
 
 - Map boundaries: geoBoundaries PAK ADM0/ADM1, ODbL 1.0. Simplified and not authoritative.
+- Peak names and heights: © OpenStreetMap contributors, ODbL 1.0. Heights are as tagged in OSM and
+  may be approximate.
 - City gazetteer from earlier builds: © OpenStreetMap contributors, ODbL 1.0.
 - Imported CSVs: the publisher is responsible for having the rights to distribute the contents.

@@ -122,6 +122,9 @@ See [RELEASING.md](RELEASING.md).
   `src/data/map/pakistan-geometry.ts`.
 - `components/map/projection.ts` uses Web-Mercator latitude and fits Pakistan's bounding box.
 - Cities are grouped (`city | region | rounded coordinates`) and clustered in screen space.
+- Peak heights come from a generated OpenStreetMap extract (`src/data/map/peaks.ts`); labels are
+  decluttered by screen distance and appear as you zoom in.
+- An optional Maidenhead grid is computed on the device and clipped to the country outline.
 - Marker sizes and labels stay screen-constant; geometry paths are memoized.
 - Nothing is requested from a tile provider.
 
