@@ -512,6 +512,10 @@ export default function DataScreen() {
           Locations are city-level approximations from the imported CSV. They are not precise
           station coordinates and must not be used for emergency dispatch or navigation.
         </ThemedText>
+        <ThemedText type="caption" themeColor="textSecondary">
+          Peak heights come from OpenStreetMap (ODbL) and may be approximate. Maidenhead locators
+          and the grid overlay are computed on the device.
+        </ThemedText>
         <View style={styles.footerLinks}>
           <ThemedText
             type="caption"

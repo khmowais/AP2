@@ -4,14 +4,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import {
   PAKISTAN_BOUNDS,
   PAKISTAN_OUTLINE,
   PAKISTAN_PROVINCES,
 } from '@/data/map/pakistan-geometry';
+import { PAKISTAN_PEAKS } from '@/data/map/peaks';
 import { clusterScreenPoints, type ScreenCluster } from '@/domain/clusters';
+import { isPointInRings } from '@/domain/geo';
+import { toMaidenheadSquare } from '@/domain/maidenhead';
 import { findRepeaterActivity } from '@/domain/activity';
 import { formatFrequency } from '@/domain/format';
 import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/types';
@@ -126,6 +129,8 @@ export function RadioMap({
   }));
   const [viewport, setViewport] = useState<Viewport>({ scale: 1, x: 0, y: 0 });
   const [selectedClusterKey, setSelectedClusterKey] = useState<string | null>(null);
+  const [showPeaks, setShowPeaks] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
   const [selectedRepeaterId, setSelectedRepeaterId] = useState<string | null>(null);
   const viewportRef = useRef(viewport);
   const gestureStartRef = useRef<Viewport>(viewport);
@@ -266,6 +271,100 @@ export function RadioMap({
     return screenToView(projector.project(userLocation));
   }, [projector, screenToView, size.width, userLocation]);
 
+  const peaks = useMemo(() => {
+    if (!showPeaks || size.width === 0) return [];
+
+    const limit =
+      viewport.scale >= 2.6 ? 70 : viewport.scale >= 1.6 ? 28 : 9;
+
+    return PAKISTAN_PEAKS.filter((peak) =>
+      isPointInRings(peak.longitude, peak.latitude, PAKISTAN_OUTLINE),
+    )
+      .map((peak) => {
+        const point = projector.project({
+          latitude: peak.latitude,
+          longitude: peak.longitude,
+        });
+        const screen = screenToView(point);
+        return { ...peak, x: screen.x, y: screen.y };
+      })
+      .filter(
+        (peak) =>
+          peak.x > -40 &&
+          peak.x < size.width + 40 &&
+          peak.y > -40 &&
+          peak.y < size.height + 40,
+      )
+      .slice(0, limit);
+  }, [projector, screenToView, showPeaks, size.height, size.width, viewport.scale]);
+
+  const peakLabelLimit = viewport.scale >= 2.6 ? 20 : viewport.scale >= 1.6 ? 10 : 3;
+
+  const peakLabelKeys = useMemo(() => {
+    const keys = new Set<string>();
+    const placed: { x: number; y: number }[] = [];
+
+    for (const peak of peaks) {
+      if (keys.size >= peakLabelLimit) break;
+      const overlaps = placed.some(
+        (point) => Math.abs(point.x - peak.x) < 160 && Math.abs(point.y - peak.y) < 30,
+      );
+      if (overlaps) continue;
+      keys.add(peakKey(peak));
+      placed.push({ x: peak.x, y: peak.y });
+    }
+
+    return keys;
+  }, [peakLabelLimit, peaks]);
+
+  const grid = useMemo(() => {
+    if (!showGrid || size.width === 0) return { lines: [], labels: [] as { x: number; y: number; code: string }[] };
+
+    const minLongitude = Math.ceil(PAKISTAN_BOUNDS.minLongitude / 2) * 2;
+    const maxLongitude = Math.floor(PAKISTAN_BOUNDS.maxLongitude / 2) * 2;
+    const minLatitude = Math.ceil(PAKISTAN_BOUNDS.minLatitude);
+    const maxLatitude = Math.floor(PAKISTAN_BOUNDS.maxLatitude);
+
+    const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
+
+    for (let longitude = minLongitude; longitude <= maxLongitude; longitude += 2) {
+      const top = projector.project({ latitude: maxLatitude + 1, longitude });
+      const bottom = projector.project({ latitude: minLatitude - 1, longitude });
+      lines.push({ x1: top.x, y1: top.y, x2: bottom.x, y2: bottom.y });
+    }
+
+    for (let latitude = minLatitude; latitude <= maxLatitude; latitude += 1) {
+      const left = projector.project({ latitude, longitude: minLongitude - 1 });
+      const right = projector.project({ latitude, longitude: maxLongitude + 1 });
+      lines.push({ x1: left.x, y1: left.y, x2: right.x, y2: right.y });
+    }
+
+    const labels: { x: number; y: number; code: string }[] = [];
+    if (viewport.scale >= 1.45) {
+      for (let longitude = minLongitude; longitude < maxLongitude; longitude += 2) {
+        for (let latitude = minLatitude; latitude < maxLatitude; latitude += 1) {
+          const centerLongitude = longitude + 1;
+          const centerLatitude = latitude + 0.5;
+          if (!isPointInRings(centerLongitude, centerLatitude, PAKISTAN_OUTLINE)) continue;
+
+          const point = projector.project({
+            latitude: centerLatitude,
+            longitude: centerLongitude,
+          });
+          labels.push({
+            x: point.x,
+            y: point.y,
+            code: toMaidenheadSquare(centerLatitude, centerLongitude),
+          });
+        }
+      }
+    }
+
+    return { lines, labels };
+  }, [projector, showGrid, size.width, viewport.scale]);
+
+  const outlinePath = useMemo(() => geography.outline.join(' '), [geography.outline]);
+
   useEffect(() => {
     if (!focus || size.width === 0 || size.height === 0) return;
 
@@ -390,6 +489,11 @@ export function RadioMap({
       <GestureDetector gesture={composedGesture}>
         <View style={styles.gestureSurface} collapsable={false}>
           <Svg width={size.width} height={size.height} accessibilityLabel="Map of Pakistan">
+            <Defs>
+              <ClipPath id="pak-clip">
+                <Path d={outlinePath} />
+              </ClipPath>
+            </Defs>
             <G transform={mapTransform}>
               {geography.provinces.map((province, index) => (
                 <Path
@@ -412,6 +516,37 @@ export function RadioMap({
                   strokeLinejoin="round"
                 />
               ))}
+
+              {showGrid ? (
+                <G clipPath="url(#pak-clip)" pointerEvents="none">
+                  {grid.lines.map((line, index) => (
+                    <Line
+                      key={`grid-line-${index}`}
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke={theme.mapBorder}
+                      strokeWidth={0.6 / viewport.scale}
+                      strokeDasharray={`${2 / viewport.scale} ${3 / viewport.scale}`}
+                      opacity={0.55}
+                    />
+                  ))}
+                  {grid.labels.map((label) => (
+                    <SvgText
+                      key={`grid-label-${label.code}-${label.x.toFixed(1)}-${label.y.toFixed(1)}`}
+                      x={label.x}
+                      y={label.y}
+                      fill={theme.mapLabel}
+                      fontSize={9 / viewport.scale}
+                      fontWeight="600"
+                      textAnchor="middle"
+                      opacity={0.75}>
+                      {label.code}
+                    </SvgText>
+                  ))}
+                </G>
+              ) : null}
             </G>
 
             {userMarker ? (
@@ -462,6 +597,31 @@ export function RadioMap({
       </GestureDetector>
 
       <View style={styles.markerLayer} pointerEvents="box-none">
+        {showPeaks
+          ? peaks.map((peak, index) => (
+              <View
+                key={peakKey(peak)}
+                style={[styles.peak, { left: peak.x, top: peak.y }]}
+                pointerEvents="none">
+                <ThemedText style={[styles.peakGlyph, { color: theme.mapLabel }]}>▲</ThemedText>
+                {peakLabelKeys.has(peakKey(peak)) ? (
+                  <View
+                    style={[
+                      styles.peakLabel,
+                      { backgroundColor: theme.card, borderColor: theme.border },
+                    ]}>
+                    <ThemedText
+                      type="caption"
+                      style={[styles.peakText, { color: theme.mapLabel }]}
+                      numberOfLines={1}>
+                      {peak.name} · {formatElevation(peak.elevationM)} m
+                    </ThemedText>
+                  </View>
+                ) : null}
+              </View>
+            ))
+          : null}
+
         {clusters.map((cluster) => {
           const radius = operatorMarkerRadius(cluster.weight);
           const isSelected = selectedClusterKey === cluster.key;
@@ -602,6 +762,18 @@ export function RadioMap({
         <MapControl icon="add" label="Zoom in" onPress={() => zoomBy(1.4)} />
         <MapControl icon="remove" label="Zoom out" onPress={() => zoomBy(1 / 1.4)} />
         <MapControl icon="scan-outline" label="Reset map view" onPress={resetViewport} />
+        <MapControl
+          icon="mountain-outline"
+          label={showPeaks ? 'Hide peak heights' : 'Show peak heights'}
+          active={showPeaks}
+          onPress={() => setShowPeaks((value) => !value)}
+        />
+        <MapControl
+          icon="grid-outline"
+          label={showGrid ? 'Hide Maidenhead grid' : 'Show Maidenhead grid'}
+          active={showGrid}
+          onPress={() => setShowGrid((value) => !value)}
+        />
       </View>
 
       <View style={styles.compass} pointerEvents="none">
@@ -625,6 +797,16 @@ export function RadioMap({
               Repeaters
             </ThemedText>
           </View>
+          {showPeaks ? (
+            <View style={styles.legendItem}>
+              <ThemedText type="caption" themeColor="mapLabel">
+                ▲
+              </ThemedText>
+              <ThemedText type="caption" themeColor="mapLabel">
+                Peaks
+              </ThemedText>
+            </View>
+          ) : null}
         </View>
         <ThemedText type="caption" themeColor="mapLabel" style={styles.attributionText}>
           Approximate boundaries · geoBoundaries (ODbL)
@@ -634,14 +816,24 @@ export function RadioMap({
   );
 }
 
+function peakKey(peak: { name: string; latitude: number; longitude: number }): string {
+  return `${peak.name}-${peak.latitude}-${peak.longitude}`;
+}
+
+function formatElevation(metres: number): string {
+  return String(metres).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 function MapControl({
   icon,
   label,
   onPress,
+  active = false,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
+  active?: boolean;
 }) {
   const theme = useTheme();
 
@@ -652,10 +844,13 @@ function MapControl({
       onPress={onPress}
       style={({ pressed }) => [
         styles.controlButton,
-        { backgroundColor: theme.card, borderColor: theme.border },
+        {
+          backgroundColor: active ? theme.brandMuted : theme.card,
+          borderColor: active ? theme.brand : theme.border,
+        },
         pressed && styles.controlPressed,
       ]}>
-      <Icon name={icon} size={19} color={theme.text} />
+      <Icon name={icon} size={19} color={active ? theme.brand : theme.text} />
     </Pressable>
   );
 }
@@ -693,6 +888,30 @@ const styles = StyleSheet.create({
   },
   markerPressed: {
     opacity: 0.7,
+  },
+  peak: {
+    position: 'absolute',
+    width: 170,
+    marginLeft: -85,
+    marginTop: -8,
+    alignItems: 'center',
+  },
+  peakGlyph: {
+    fontSize: 11,
+    lineHeight: 13,
+  },
+  peakLabel: {
+    marginTop: 1,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: Radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    maxWidth: 170,
+  },
+  peakText: {
+    fontSize: 9,
+    lineHeight: 12,
+    fontWeight: '700',
   },
   clusterLabelAbove: {
     position: 'absolute',

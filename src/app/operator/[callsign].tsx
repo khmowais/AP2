@@ -16,6 +16,7 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { Spacing } from '@/constants/theme';
 import { formatDistanceKm, haversineKm } from '@/domain/distance';
 import { formatLocation } from '@/domain/format';
+import { toMaidenhead } from '@/domain/maidenhead';
 import { findExactCallsign } from '@/domain/search';
 import { useDirectory } from '@/providers/directory-provider';
 import { useUserLocation } from '@/hooks/use-user-location';
@@ -149,11 +150,18 @@ export default function OperatorScreen() {
           <DetailRow label="Region" value={operator.region ?? 'Not listed'} />
           <DetailRow label="Country" value={operator.country} />
           {operator.location ? (
-            <DetailRow
-              label="Approx. coordinates"
-              value={`${operator.location.latitude.toFixed(3)}, ${operator.location.longitude.toFixed(3)}`}
-              mono
-            />
+            <>
+              <DetailRow
+                label="Approx. coordinates"
+                value={`${operator.location.latitude.toFixed(3)}, ${operator.location.longitude.toFixed(3)}`}
+                mono
+              />
+              <DetailRow
+                label="Maidenhead locator"
+                value={toMaidenhead(operator.location.latitude, operator.location.longitude)}
+                mono
+              />
+            </>
           ) : (
             <ThemedText type="caption" themeColor="textSecondary">
               No map coordinate is available for this record.

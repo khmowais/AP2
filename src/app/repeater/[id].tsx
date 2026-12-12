@@ -24,6 +24,7 @@ import {
   formatTone,
   formatVerificationStatus,
 } from '@/domain/format';
+import { toMaidenhead } from '@/domain/maidenhead';
 import { useActivity } from '@/providers/activity-provider';
 import { useDirectory } from '@/providers/directory-provider';
 import { useNow } from '@/hooks/use-now';
@@ -215,6 +216,11 @@ export default function RepeaterScreen() {
           <DetailRow
             label="Coordinates"
             value={`${repeater.location.latitude.toFixed(3)}, ${repeater.location.longitude.toFixed(3)}`}
+            mono
+          />
+          <DetailRow
+            label="Maidenhead locator"
+            value={toMaidenhead(repeater.location.latitude, repeater.location.longitude)}
             mono
           />
         </Card>
