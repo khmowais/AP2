@@ -2,7 +2,7 @@
   "expo": {
     "name": "AP2 Directory",
     "slug": "ap2-directory",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ap2directory",
@@ -52,7 +52,24 @@
           "locationWhenInUsePermission": "Allow AP2 Directory to use your location to find nearby amateur radio operators. Your location stays on this device."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableBundleCompression": true,
+            "useLegacyPackaging": true,
+            "gifEnabled": false,
+            "webpEnabled": false
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

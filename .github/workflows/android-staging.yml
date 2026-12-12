@@ -64,18 +64,18 @@ jobs:
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build debug APK
+      - name: Build release APK (debug-signed for staging)
         env:
           GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
         run: |
           cd android
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
           mkdir -p artifacts
           APK="artifacts/ap2-directory-staging-v${VERSION}-b${BUILD}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
           echo "APK=$APK" >> "$GITHUB_ENV"
           ls -lh "$APK"
 
@@ -97,7 +97,8 @@ jobs:
           - Build: ${BUILD}
           - Commit: ${GITHUB_SHA}
 
-          This APK is debug-signed. Uninstall any previous staging build before
+          This APK is a minified release build signed with the debug key. Uninstall the
+          previous staging build before
           installing a new one. It is a GitHub pre-release, so the in-app update
           check ignores it.
           EOF
