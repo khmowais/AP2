@@ -1,0 +1,251 @@
+{
+  "note": "Approximate city-centre coordinates geocoded with OpenStreetMap Nominatim on 2026-12-12. Coordinates are intentionally city-level only; operator addresses are not stored.",
+  "cities": [
+    {
+      "key": "islamabad",
+      "city": "Islamabad",
+      "region": "Islamabad Capital Territory",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 33.6938,
+      "longitude": 73.0652,
+      "aliases": ["ISLAMABAD", "ISLAMABAD/NASHVHILLE"],
+      "notesByAlias": {
+        "ISLAMABAD/NASHVHILLE": "The source row lists Islamabad/Nashville. Islamabad is used as the primary QTH; Nashville, USA is a secondary QTH."
+      }
+    },
+    {
+      "key": "rawalpindi",
+      "city": "Rawalpindi",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 33.5915,
+      "longitude": 73.0537,
+      "aliases": ["RAWALPINDI"]
+    },
+    {
+      "key": "lahore",
+      "city": "Lahore",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 31.5657,
+      "longitude": 74.3142,
+      "aliases": ["LAHORE", "LAHORE 54700", "LAHORE -II"]
+    },
+    {
+      "key": "haripur",
+      "city": "Haripur",
+      "region": "Khyber Pakhtunkhwa",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 33.9945,
+      "longitude": 72.9332,
+      "aliases": ["HARIPUR", "HARI PUR"]
+    },
+    {
+      "key": "dir",
+      "city": "Dir",
+      "region": "Khyber Pakhtunkhwa",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 35.208,
+      "longitude": 71.878,
+      "aliases": ["DIR"]
+    },
+    {
+      "key": "peshawar",
+      "city": "Peshawar",
+      "region": "Khyber Pakhtunkhwa",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 34.0124,
+      "longitude": 71.5787,
+      "aliases": ["PESHAWAR"]
+    },
+    {
+      "key": "gujrat",
+      "city": "Gujrat",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 32.5628,
+      "longitude": 74.0645,
+      "aliases": ["GUJRAT"]
+    },
+    {
+      "key": "chiniot",
+      "city": "Chiniot",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 31.731,
+      "longitude": 72.9834,
+      "aliases": ["CHINIOT"]
+    },
+    {
+      "key": "faisalabad",
+      "city": "Faisalabad",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 31.4221,
+      "longitude": 73.0923,
+      "aliases": ["FAISALABAD"]
+    },
+    {
+      "key": "larkana",
+      "city": "Larkana",
+      "region": "Sindh",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 27.5565,
+      "longitude": 68.2102,
+      "aliases": ["LARKANA"]
+    },
+    {
+      "key": "multan",
+      "city": "Multan",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 30.1978,
+      "longitude": 71.472,
+      "aliases": ["MULTAN"]
+    },
+    {
+      "key": "gujranwala",
+      "city": "Gujranwala",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 32.1525,
+      "longitude": 74.1934,
+      "aliases": ["GUJRANWALA"]
+    },
+    {
+      "key": "karachi",
+      "city": "Karachi",
+      "region": "Sindh",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 24.8547,
+      "longitude": 67.0207,
+      "aliases": ["KARACHI", "KARACHI-29"]
+    },
+    {
+      "key": "quetta",
+      "city": "Quetta",
+      "region": "Balochistan",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 30.1916,
+      "longitude": 67.0008,
+      "aliases": ["QUETTA"]
+    },
+    {
+      "key": "rajanpur",
+      "city": "Rajanpur",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 29.1003,
+      "longitude": 70.3379,
+      "aliases": ["RAJANPUR"]
+    },
+    {
+      "key": "attock",
+      "city": "Attock",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 33.7695,
+      "longitude": 72.3611,
+      "aliases": ["ATTOCK"]
+    },
+    {
+      "key": "pakpattan",
+      "city": "Pakpattan",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 30.355,
+      "longitude": 73.3951,
+      "aliases": ["PAKPATTAN", "PAK PATTAN"]
+    },
+    {
+      "key": "chakwal",
+      "city": "Chakwal",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 32.9328,
+      "longitude": 72.863,
+      "aliases": ["CHAKWAL"]
+    },
+    {
+      "key": "okara",
+      "city": "Okara",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 30.8091,
+      "longitude": 73.4493,
+      "aliases": ["OKARA"]
+    },
+    {
+      "key": "abbottabad",
+      "city": "Abbottabad",
+      "region": "Khyber Pakhtunkhwa",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 34.1436,
+      "longitude": 73.2133,
+      "aliases": ["ABBOTTABAD"]
+    },
+    {
+      "key": "wah-cantt",
+      "city": "Wah Cantt",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "latitude": 33.7582,
+      "longitude": 72.793,
+      "aliases": ["WAH CANTT", "WAH CANTT."]
+    },
+    {
+      "key": "oslo",
+      "city": "Oslo",
+      "region": "Oslo",
+      "country": "Norway",
+      "countryCode": "NO",
+      "latitude": 59.9133,
+      "longitude": 10.739,
+      "aliases": ["OSLO NORWAY"]
+    },
+    {
+      "key": "toronto",
+      "city": "Toronto",
+      "region": "Ontario",
+      "country": "Canada",
+      "countryCode": "CA",
+      "latitude": 43.6535,
+      "longitude": -79.3839,
+      "aliases": ["TORONTO"]
+    },
+    {
+      "key": "united-states",
+      "city": "United States (unspecified)",
+      "region": null,
+      "country": "United States",
+      "countryCode": "US",
+      "latitude": null,
+      "longitude": null,
+      "aliases": ["USA"],
+      "notesByAlias": {
+        "USA": "The source row lists only 'USA', so no map location is assigned."
+      }
+    }
+  ]
+}
