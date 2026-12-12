@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -15,7 +16,7 @@ type MapControlsProps = {
   onReset: () => void;
 };
 
-export function MapControls({ onZoomIn, onZoomOut, onReset }: MapControlsProps) {
+export const MapControls = memo(function MapControls({ onZoomIn, onZoomOut, onReset }: MapControlsProps) {
   return (
     <View style={styles.controls} pointerEvents="box-none">
       <MapControl icon="add" label="Zoom in" onPress={onZoomIn} />
@@ -23,9 +24,13 @@ export function MapControls({ onZoomIn, onZoomOut, onReset }: MapControlsProps) 
       <MapControl icon="scan-outline" label="Reset map view" text="Reset" onPress={onReset} />
     </View>
   );
-}
+});
 
-export function MapLegend({ contourInterval }: { contourInterval: number }) {
+export const MapLegend = memo(function MapLegend({
+  contourInterval,
+}: {
+  contourInterval: number;
+}) {
   const theme = useTheme();
 
   return (
@@ -62,7 +67,7 @@ export function MapLegend({ contourInterval }: { contourInterval: number }) {
       </ThemedText>
     </View>
   );
-}
+});
 
 function MapControl({
   icon,

@@ -402,6 +402,9 @@ export function RadioMap({
     setSelectedRepeaterId(null);
   }, [cancelScheduledViewport]);
 
+  const zoomIn = useCallback(() => zoomBy(1.4), [zoomBy]);
+  const zoomOut = useCallback(() => zoomBy(1 / 1.4), [zoomBy]);
+
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
@@ -809,8 +812,8 @@ export function RadioMap({
       </View>
 
       <MapControls
-        onZoomIn={() => zoomBy(1.4)}
-        onZoomOut={() => zoomBy(1 / 1.4)}
+        onZoomIn={zoomIn}
+        onZoomOut={zoomOut}
         onReset={resetViewport}
       />
 
