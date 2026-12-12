@@ -26,7 +26,13 @@ export default {
     }
 
     if (url.pathname === CONFIG_PATH) {
-      return setupPage();
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response(null, {
+          status: 405,
+          headers: { ...securityHeaders(), Allow: 'GET, HEAD, OPTIONS' },
+        });
+      }
+      return setupPage(request.method === 'HEAD');
     }
 
     if (url.pathname !== DATA_PATH) {
@@ -112,7 +118,7 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-function setupPage() {
+function setupPage(headOnly = false) {
   const nonce = crypto.randomUUID().replace(/-/g, '');
   const brand = 'AP2 Directory';
 
@@ -178,7 +184,7 @@ function setupPage() {
 </body>
 </html>`;
 
-  return new Response(html, {
+  return new Response(headOnly ? null : html, {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

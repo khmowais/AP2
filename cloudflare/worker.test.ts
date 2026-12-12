@@ -128,6 +128,11 @@ describe('data worker authentication', () => {
 });
 
 describe('setup page', () => {
+  it('rejects write methods', async () => {
+    const response = await worker.fetch(request('/setup', { method: 'POST' }), makeEnv());
+    expect(response.status).toBe(405);
+  });
+
   it('serves an HTML page with a nonce-based CSP and no secret', async () => {
     const response = await worker.fetch(request('/setup'), makeEnv());
     expect(response.status).toBe(200);
