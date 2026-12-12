@@ -20,7 +20,15 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 object IDs, which actions/checkout does not
+      # support yet. Fetch by ref instead of by commit SHA.
+      - name: Checkout
+        run: |
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+          git log -1 --oneline
 
       - uses: actions/setup-node@v4
         with:
