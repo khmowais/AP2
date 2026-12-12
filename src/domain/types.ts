@@ -12,6 +12,35 @@ const isoDateSchema = z.string().refine(
   'Expected an ISO-8601 date string',
 );
 
+export const BAND_VALUES = [
+  'HF',
+  '160m',
+  '80m',
+  '60m',
+  '40m',
+  '30m',
+  '20m',
+  '17m',
+  '15m',
+  '12m',
+  '10m',
+  '6m',
+  '2m',
+  '70cm',
+  '23cm',
+  '13cm',
+] as const;
+
+export const bandSchema = z.enum(BAND_VALUES);
+export type Band = z.infer<typeof bandSchema>;
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(7)
+  .max(24)
+  .regex(/^[+()\-\s0-9]+$/, 'Phone numbers may only contain digits, spaces, +, -, ( and )');
+
 export const coordinateSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -43,6 +72,8 @@ export const operatorSchema = z.object({
   countryCode: z.string().length(2).regex(/^[A-Z]{2}$/),
   location: coordinateSchema.nullable(),
   locationPrecision: z.enum(['city', 'approximate', 'exact', 'none']),
+  phone: phoneSchema.optional(),
+  capabilities: z.array(bandSchema).max(16).default([]),
   sourceRow: z.number().int().positive().optional(),
   sourceCity: z.string().max(120).optional(),
   notes: z.string().max(500).optional(),
@@ -80,6 +111,8 @@ export const datasetStatsSchema = z.object({
   operators: z.number().int().nonnegative(),
   pakistanOperators: z.number().int().nonnegative(),
   mappedOperators: z.number().int().nonnegative(),
+  operatorsWithPhone: z.number().int().nonnegative().optional(),
+  operatorsWithCapabilities: z.number().int().nonnegative().optional(),
   cities: z.number().int().nonnegative(),
   repeaters: z.number().int().nonnegative(),
 });

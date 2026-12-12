@@ -21,6 +21,7 @@ const operator: Operator = {
   countryCode: 'PK',
   location: { latitude: 33.69, longitude: 73.06 },
   locationPrecision: 'city',
+  capabilities: [],
 };
 
 const repeater: Repeater = {
