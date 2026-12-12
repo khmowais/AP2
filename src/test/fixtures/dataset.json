@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "version": "demo-1",
+  "generatedAt": "2026-12-12T00:00:00.000Z",
+  "title": "Demo dataset (synthetic records)",
+  "stats": {
+    "sourceRows": 5,
+    "operators": 5,
+    "pakistanOperators": 4,
+    "mappedOperators": 5,
+    "cities": 5,
+    "repeaters": 1,
+    "operatorsWithPhone": 4,
+    "operatorsWithCapabilities": 5
+  },
+  "sources": [
+    {
+      "name": "Synthetic operator fixture",
+      "publisher": "AP2 Directory project",
+      "url": "https://example.org/ap2/demo-operators",
+      "license": "Synthetic demo data",
+      "retrievedAt": "2026-12-12",
+      "note": "Fictional records used for development and tests. They do not describe real people."
+    },
+    {
+      "name": "Synthetic repeater fixture",
+      "publisher": "AP2 Directory project",
+      "url": "https://example.org/ap2/demo-repeaters",
+      "license": "Synthetic demo data",
+      "retrievedAt": "2026-12-12",
+      "note": "Fictional repeater used for development and tests."
+    }
+  ],
+  "operators": [
+    {
+      "id": "op-demo-1",
+      "callsign": "AP2TEST/XY4TEST",
+      "name": "Demo Operator One",
+      "city": "Islamabad",
+      "region": "Islamabad Capital Territory",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "location": {
+        "latitude": 33.6938,
+        "longitude": 73.0652
+      },
+      "locationPrecision": "city",
+      "sourceRow": 2,
+      "sourceCity": "ISLAMABAD",
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+92 300 0000001",
+      "capabilities": [
+        "HF",
+        "80m",
+        "40m",
+        "2m",
+        "70cm"
+      ]
+    },
+    {
+      "id": "op-demo-2",
+      "callsign": "AP2TST",
+      "name": "Demo Operator Two",
+      "city": "Rawalpindi",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "location": {
+        "latitude": 33.5915,
+        "longitude": 73.0537
+      },
+      "locationPrecision": "city",
+      "sourceRow": 3,
+      "sourceCity": "RAWALPINDI",
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+92 300 0000002",
+      "capabilities": [
+        "2m",
+        "70cm"
+      ]
+    },
+    {
+      "id": "op-demo-3",
+      "callsign": "AP2DEMO",
+      "name": "Demo Operator Three",
+      "city": "Lahore",
+      "region": "Punjab",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "location": {
+        "latitude": 31.5657,
+        "longitude": 74.3142
+      },
+      "locationPrecision": "city",
+      "sourceRow": 4,
+      "sourceCity": "LAHORE",
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+92 300 0000003",
+      "capabilities": [
+        "HF",
+        "20m",
+        "15m",
+        "10m",
+        "6m",
+        "2m"
+      ]
+    },
+    {
+      "id": "op-demo-4",
+      "callsign": "AP2SEA",
+      "name": "Demo Operator Four",
+      "city": "Karachi",
+      "region": "Sindh",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "location": {
+        "latitude": 24.8547,
+        "longitude": 67.0207
+      },
+      "locationPrecision": "city",
+      "sourceRow": 5,
+      "sourceCity": "KARACHI",
+      "notes": "Synthetic demo record; not a real operator.",
+      "capabilities": [
+        "2m",
+        "70cm",
+        "23cm"
+      ]
+    },
+    {
+      "id": "op-demo-5",
+      "callsign": "AP2OSL",
+      "name": "Demo Operator Five",
+      "city": "Oslo",
+      "region": "Oslo",
+      "country": "Norway",
+      "countryCode": "NO",
+      "location": {
+        "latitude": 59.9133,
+        "longitude": 10.739
+      },
+      "locationPrecision": "city",
+      "sourceRow": 6,
+      "sourceCity": "OSLO NORWAY",
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+47 400 00000",
+      "capabilities": [
+        "HF",
+        "40m",
+        "20m"
+      ]
+    }
+  ],
+  "repeaters": [
+    {
+      "id": "demo-repeater-islamabad-2m",
+      "callsign": "AP2TEST",
+      "outputFrequencyMHz": 145.725,
+      "inputFrequencyMHz": 145.125,
+      "offsetMHz": -0.6,
+      "tone": {
+        "type": "ctcss",
+        "value": "88.5 Hz"
+      },
+      "mode": "FM",
+      "band": "2m",
+      "city": "Islamabad",
+      "region": "Islamabad Capital Territory",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "location": {
+        "latitude": 33.6938,
+        "longitude": 73.0652
+      },
+      "locationPrecision": "city",
+      "status": "reported-operational",
+      "verificationStatus": "unverified",
+      "source": {
+        "name": "Synthetic repeater fixture",
+        "publisher": "AP2 Directory project",
+        "url": "https://example.org/ap2/demo-repeaters",
+        "license": "Synthetic demo data",
+        "retrievedAt": "2026-12-12"
+      },
+      "lastCheckedAt": "2026-12-12",
+      "notes": "Synthetic demo repeater; not a real station."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import demoDatasetJson from '@/data/dataset.demo.json';
+import demoDatasetJson from '@/test/fixtures/dataset.json';
 import {
   formatDistanceKm,
   haversineKm,

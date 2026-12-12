@@ -100,17 +100,17 @@ describe('directoryDatasetSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('requires at least one operator', () => {
+  it('allows an empty directory before the first import', () => {
     const result = directoryDatasetSchema.safeParse({
       schemaVersion: 1,
-      version: 'x',
-      generatedAt: '2026-12-12T00:00:00.000Z',
-      title: 'Test',
+      version: 'empty',
+      generatedAt: '1970-01-01T00:00:00.000Z',
+      title: 'No data imported',
       sources: [],
       operators: [],
       repeaters: [],
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 });
 

@@ -52,7 +52,8 @@ export const dataSourceSchema = z.object({
   url: z
     .url()
     .max(2048)
-    .refine((value) => /^https?:\/\//i.test(value), 'Source URLs must use HTTP or HTTPS'),
+    .refine((value) => /^https?:\/\//i.test(value), 'Source URLs must use HTTP or HTTPS')
+    .optional(),
   license: z.string().min(1).max(160).optional(),
   retrievedAt: isoDateSchema.optional(),
   note: z.string().max(500).optional(),
@@ -94,7 +95,7 @@ export const repeaterSchema = z.object({
   mode: z.enum(['FM', 'DMR', 'C4FM', 'D-STAR', 'NXDN', 'P25', 'M17']),
   band: z.enum(['6m', '2m', '70cm', '23cm', '13cm']),
   city: z.string().min(1).max(120),
-  region: z.string().min(1).max(120),
+  region: z.string().min(1).max(120).nullable(),
   country: z.string().min(1).max(120),
   countryCode: z.string().length(2).regex(/^[A-Z]{2}$/),
   location: coordinateSchema,
@@ -124,8 +125,8 @@ export const directoryDatasetSchema = z.object({
   title: z.string().min(1).max(200),
   stats: datasetStatsSchema.optional(),
   sources: z.array(dataSourceSchema).max(50),
-  operators: z.array(operatorSchema).min(1).max(10000),
-  repeaters: z.array(repeaterSchema).max(5000),
+  operators: z.array(operatorSchema).max(20000),
+  repeaters: z.array(repeaterSchema).max(20000),
 });
 
 export type Coordinate = z.infer<typeof coordinateSchema>;

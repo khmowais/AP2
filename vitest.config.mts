@@ -15,6 +15,8 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/domain/**/*.ts',
+        'src/services/csv.ts',
+        'src/services/csv-import.ts',
         'src/components/map/projection.ts',
       ],
       exclude: ['src/domain/**/*.test.ts'],

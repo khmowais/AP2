@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   availableBands,
+  normalizeBandToken,
+  parseBandList,
   capabilitySummary,
   formatBandLabel,
   groupBands,
@@ -31,6 +33,38 @@ describe('formatBandLabel', () => {
     expect(formatBandLabel('70cm')).toBe('70 cm');
     expect(formatBandLabel('HF')).toBe('HF');
     expect(formatBandLabel('80m')).toBe('80 m');
+  });
+});
+
+describe('normalizeBandToken', () => {
+  it('accepts common spellings', () => {
+    expect(normalizeBandToken('2m')).toBe('2m');
+    expect(normalizeBandToken('2 m')).toBe('2m');
+    expect(normalizeBandToken('70CM')).toBe('70cm');
+    expect(normalizeBandToken('hf')).toBe('HF');
+    expect(normalizeBandToken('80 M')).toBe('80m');
+  });
+
+  it('rejects unknown bands', () => {
+    expect(normalizeBandToken('11m')).toBeNull();
+    expect(normalizeBandToken('')).toBeNull();
+  });
+});
+
+describe('parseBandList', () => {
+  it('splits on pipes, semicolons and spaces', () => {
+    expect(parseBandList('HF|40m;2m 70cm')).toEqual({
+      bands: ['HF', '40m', '2m', '70cm'],
+      unknown: [],
+    });
+  });
+
+  it('reports unknown tokens', () => {
+    expect(parseBandList('2m, 11m')).toEqual({ bands: ['2m'], unknown: ['11m'] });
+  });
+
+  it('handles an empty value', () => {
+    expect(parseBandList('')).toEqual({ bands: [], unknown: [] });
   });
 });
 

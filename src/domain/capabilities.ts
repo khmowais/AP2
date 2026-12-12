@@ -65,6 +65,57 @@ export function capabilitySummary(bands: readonly Band[], limit = 3): string {
   return remaining > 0 ? `${visible} · +${remaining}` : visible;
 }
 
+const BAND_LOOKUP = new Map<string, Band>();
+for (const band of BAND_VALUES) {
+  BAND_LOOKUP.set(band.toLowerCase().replace(/\s+/g, ''), band);
+  BAND_LOOKUP.set(BAND_LABELS[band].toLowerCase().replace(/\s+/g, ''), band);
+}
+
+/** Accepts `2m`, `2 m`, `70CM`, `hf` and similar spellings. */
+export function normalizeBandToken(token: string): Band | null {
+  const key = token.trim().toLowerCase().replace(/\s+/g, '');
+  if (key.length === 0) return null;
+  return BAND_LOOKUP.get(key) ?? null;
+}
+
+/**
+ * Splits a `|`, `;` or whitespace separated band list.
+ *
+ * Chunks are tried whole first so multi-word spellings like `80 m` survive, then
+ * split on whitespace for inputs like `2m 70cm`.
+ */
+export function parseBandList(value: string): { bands: Band[]; unknown: string[] } {
+  const chunks = value
+    .split(/[|;,]+/)
+    .map((chunk) => chunk.trim())
+    .filter(Boolean);
+
+  const bands: Band[] = [];
+  const unknown: string[] = [];
+
+  for (const chunk of chunks) {
+    const whole = normalizeBandToken(chunk);
+    if (whole) {
+      bands.push(whole);
+      continue;
+    }
+
+    const parts = chunk.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      unknown.push(chunk);
+      continue;
+    }
+
+    for (const part of parts) {
+      const band = normalizeBandToken(part);
+      if (band) bands.push(band);
+      else unknown.push(part);
+    }
+  }
+
+  return { bands: sortBands(bands), unknown };
+}
+
 export function operatorHasBand(operator: Operator, band: Band): boolean {
   return operator.capabilities.includes(band);
 }

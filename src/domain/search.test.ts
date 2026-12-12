@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import demoDatasetJson from '@/data/dataset.demo.json';
+import demoDatasetJson from '@/test/fixtures/dataset.json';
 import { findExactCallsign, normalizeSearchText, searchOperators } from '@/domain/search';
 import { directoryDatasetSchema, type Operator } from '@/domain/types';
 
