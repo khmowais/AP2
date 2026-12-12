@@ -118,8 +118,9 @@ token rotation are documented in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## Android release
 
-- Package: `org.ap2directory.app`; release builds target `arm64-v8a` and `armeabi-v7a`, with R8,
-  resource shrinking and bundle compression enabled to keep the APK small.
+- Package: `org.ap2directory.app`; release builds are split per ABI (`arm64-v8a`, `armeabi-v7a`),
+  with R8, resource shrinking and bundle compression. Each APK is roughly 10 MB and installs to
+  about 30 MB; the in-app updater picks the APK matching the phone.
 - No private data or credentials are bundled. Verify with `npm run release:check` and by inspecting
   the exported bundle.
 - CSV import uses the Storage Access Framework, so the app does not request storage permissions.
