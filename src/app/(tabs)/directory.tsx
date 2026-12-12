@@ -1,11 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { NearbyExplorer } from '@/components/directory/nearby-explorer';
 import { OperatorRow } from '@/components/directory/operator-row';
@@ -16,20 +11,37 @@ import { Header } from '@/components/ui/header';
 import { Screen } from '@/components/ui/screen';
 import { SearchField } from '@/components/ui/search-field';
 import { Spacing } from '@/constants/theme';
+import { availableBands, formatBandLabel } from '@/domain/capabilities';
 import { searchOperators } from '@/domain/search';
-import type { Operator } from '@/domain/types';
+import type { Band, Operator } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
+import { useContact } from '@/providers/contact-provider';
 import { useDirectory } from '@/providers/directory-provider';
 
 type DirectoryMode = 'all' | 'nearby';
 type RegionFilter = 'all' | 'Overseas' | string;
+type BandFilter = 'all' | Band;
 
 export default function DirectoryScreen() {
   const theme = useTheme();
   const { operators } = useDirectory();
+  const { openContact } = useContact();
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<DirectoryMode>('all');
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
+  const [bandFilter, setBandFilter] = useState<BandFilter>('all');
+
+  const bands = useMemo(() => availableBands(operators), [operators]);
+
+  const bandCounts = useMemo(() => {
+    const counts = new Map<Band, number>();
+    for (const operator of operators) {
+      for (const band of new Set(operator.capabilities)) {
+        counts.set(band, (counts.get(band) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [operators]);
 
   const regionOptions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -55,18 +67,29 @@ export default function DirectoryScreen() {
     return options;
   }, [operators]);
 
-  const regionFiltered = useMemo(() => {
+  const scoped = useMemo(() => {
     return operators.filter((operator) => {
-      if (regionFilter === 'all') return true;
-      if (regionFilter === 'Overseas') return operator.countryCode !== 'PK';
-      return operator.countryCode === 'PK' && operator.region === regionFilter;
+      if (regionFilter !== 'all') {
+        if (regionFilter === 'Overseas') {
+          if (operator.countryCode === 'PK') return false;
+        } else if (operator.countryCode !== 'PK' || operator.region !== regionFilter) {
+          return false;
+        }
+      }
+      if (bandFilter !== 'all' && !operator.capabilities.includes(bandFilter)) {
+        return false;
+      }
+      return true;
     });
-  }, [operators, regionFilter]);
+  }, [bandFilter, operators, regionFilter]);
 
-  const filtered = useMemo(
-    () => searchOperators(regionFiltered, query),
-    [query, regionFiltered],
-  );
+  const filtered = useMemo(() => searchOperators(scoped, query), [query, scoped]);
+
+  const clearFilters = () => {
+    setQuery('');
+    setRegionFilter('all');
+    setBandFilter('all');
+  };
 
   const openOperator = (operator: Operator) => {
     router.push({
@@ -75,12 +98,17 @@ export default function DirectoryScreen() {
     });
   };
 
+  const contactableCount = filtered.filter((operator) => operator.phone).length;
+  const filtersActive = query.length > 0 || regionFilter !== 'all' || bandFilter !== 'all';
+
   return (
     <Screen style={styles.screen}>
       <Header
         eyebrow="Directory"
         title="Callsigns"
-        subtitle={`${operators.length} operators · city-level locations · offline lookup`}
+        subtitle={`${operators.length} operators · ${contactableCount} contactable${
+          filtersActive ? ` · ${filtered.length} shown` : ''
+        }`}
       />
 
       <View style={styles.searchContainer}>
@@ -108,11 +136,36 @@ export default function DirectoryScreen() {
         />
       </View>
 
+      {bands.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+          style={styles.filterScroll}>
+          <Chip
+            label="All bands"
+            selected={bandFilter === 'all'}
+            variant="quiet"
+            onPress={() => setBandFilter('all')}
+          />
+          {bands.map((band) => (
+            <Chip
+              key={band}
+              label={formatBandLabel(band)}
+              count={bandCounts.get(band) ?? 0}
+              selected={bandFilter === band}
+              variant="quiet"
+              onPress={() => setBandFilter(band)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.regionRow}
-        style={styles.regionScroll}>
+        contentContainerStyle={styles.filterRow}
+        style={styles.filterScroll}>
         <Chip
           label="All regions"
           count={operators.length}
@@ -133,12 +186,22 @@ export default function DirectoryScreen() {
       </ScrollView>
 
       {mode === 'nearby' ? (
-        <NearbyExplorer operators={filtered} onSelectOperator={openOperator} />
+        <NearbyExplorer
+          operators={filtered}
+          onSelectOperator={openOperator}
+          onContactOperator={openContact}
+        />
       ) : (
         <FlatList
           data={filtered}
           keyExtractor={(operator) => operator.id}
-          renderItem={({ item }) => <OperatorRow operator={item} onPress={() => openOperator(item)} />}
+          renderItem={({ item }) => (
+            <OperatorRow
+              operator={item}
+              onPress={() => openOperator(item)}
+              onContact={() => openContact(item)}
+            />
+          )}
           ItemSeparatorComponent={() => (
             <View style={[styles.separator, { backgroundColor: theme.border }]} />
           )}
@@ -154,12 +217,9 @@ export default function DirectoryScreen() {
             <EmptyState
               icon="search-outline"
               title="No callsigns found"
-              message="Try a shorter callsign prefix, a name, or a different region."
+              message="Try a shorter callsign prefix, another band, or a different region."
               actionLabel="Clear filters"
-              onAction={() => {
-                setQuery('');
-                setRegionFilter('all');
-              }}
+              onAction={clearFilters}
             />
           }
           contentContainerStyle={styles.listContent}
@@ -186,17 +246,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.one,
   },
-  regionScroll: {
+  filterScroll: {
     flexGrow: 0,
     flexShrink: 0,
-    height: 42,
+    height: 38,
   },
-  regionRow: {
-    gap: Spacing.two,
+  filterRow: {
+    gap: Spacing.three,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.one,
   },
   listHeader: {
     paddingHorizontal: Spacing.three,

@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ContactActions } from '@/components/contact/contact-actions';
+import { CapabilityBadges } from '@/components/operators/capability-badges';
 import { ThemedText } from '@/components/themed-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,15 +63,35 @@ export default function OperatorScreen() {
         <ThemedText type="heading" style={styles.name}>
           {operator.name}
         </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {formatLocation(operator)}
+        </ThemedText>
         <View style={styles.badges}>
           <Badge
             label={operator.countryCode === 'PK' ? operator.region ?? 'Pakistan' : operator.country}
             tone="brand"
           />
-          <Badge label="City-level location" tone="neutral" />
+          {operator.phone ? <Badge label="Contactable" tone="success" dot /> : null}
           {operator.countryCode !== 'PK' ? <Badge label="Overseas" tone="accent" /> : null}
         </View>
       </View>
+
+      {operator.phone ? (
+        <View style={styles.padded}>
+          <Card style={styles.contactCard}>
+            <ContactActions operator={operator} />
+          </Card>
+        </View>
+      ) : (
+        <View style={styles.padded}>
+          <InfoBanner
+            tone="neutral"
+            icon="call-outline"
+            title="No phone number on file"
+            message="Contact details appear here once they are added to the directory. Ask PARS or the operator to publish a number they are happy to be reached on."
+          />
+        </View>
+      )}
 
       <View style={styles.actions}>
         {canShowOnMap ? (
@@ -110,13 +132,14 @@ export default function OperatorScreen() {
         </View>
       ) : null}
 
-      <View style={styles.padded}>
-        <InfoBanner
-          tone="neutral"
-          icon="information-circle-outline"
-          title="Approximate location"
-          message="Only the city published in the 2023 PARS list is shown. This is not a precise station location and must not be used for navigation or emergencies."
+      <View style={styles.section}>
+        <SectionTitle
+          title="Operating bands"
+          caption="Bands this operator has reported they can work"
         />
+        <Card>
+          <CapabilityBadges bands={operator.capabilities} grouped />
+        </Card>
       </View>
 
       <View style={styles.section}>
@@ -125,7 +148,6 @@ export default function OperatorScreen() {
           <DetailRow label="City" value={operator.city} />
           <DetailRow label="Region" value={operator.region ?? 'Not listed'} />
           <DetailRow label="Country" value={operator.country} />
-          <DetailRow label="Map position" value={formatLocation(operator)} />
           {operator.location ? (
             <DetailRow
               label="Approx. coordinates"
@@ -140,6 +162,10 @@ export default function OperatorScreen() {
           {distanceKm !== null ? (
             <DetailRow label="Straight-line distance" value={formatDistanceKm(distanceKm)} />
           ) : null}
+          <ThemedText type="caption" themeColor="textSecondary">
+            City-level only. This is not a precise station location and must not be used for
+            navigation or emergencies.
+          </ThemedText>
         </Card>
       </View>
 
@@ -202,6 +228,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.one,
     marginTop: Spacing.two,
+  },
+  contactCard: {
+    padding: 14,
   },
   actions: {
     flexDirection: 'row',

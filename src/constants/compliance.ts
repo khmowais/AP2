@@ -12,6 +12,11 @@ export type ComplianceInfo = {
     grantedBy: string | null;
     evidenceReference: string | null;
   };
+  contactConsent: {
+    required: boolean;
+    policy: string;
+    withdrawal: string;
+  };
   notice: string;
   privacy: string;
 };

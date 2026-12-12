@@ -47,9 +47,7 @@ export default function AboutScreen() {
     void WebBrowser.openBrowserAsync(url);
   };
 
-  const pakistanCount = directory.operators.filter(
-    (operator) => operator.countryCode === 'PK',
-  ).length;
+  const contactableCount = directory.operators.filter((operator) => operator.phone).length;
   const cityCount = new Set(
     directory.operators
       .filter((operator) => operator.countryCode === 'PK')
@@ -69,7 +67,7 @@ export default function AboutScreen() {
           <Stat value={String(directory.operators.length)} label="Callsigns" />
           <Stat value={String(directory.repeaters.length)} label="Repeaters" />
           <Stat value={String(cityCount)} label="Cities" />
-          <Stat value={String(pakistanCount)} label="In Pakistan" />
+          <Stat value={String(contactableCount)} label="Contactable" />
         </View>
         <ThemedText type="caption" themeColor="textSecondary">
           {`${appInfo.name} ${appInfo.version} · dataset ${directory.dataset.version}`}
@@ -199,6 +197,12 @@ export default function AboutScreen() {
         <SectionTitle title="Privacy" caption="Location stays on this device" />
         <ThemedText type="small" themeColor="textSecondary">
           {complianceInfo.privacy}
+        </ThemedText>
+        <ThemedText type="caption" themeColor="textSecondary">
+          {complianceInfo.contactConsent.policy}
+        </ThemedText>
+        <ThemedText type="caption" themeColor="textSecondary">
+          {complianceInfo.contactConsent.withdrawal}
         </ThemedText>
       </View>
 

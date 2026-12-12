@@ -31,6 +31,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { useActivity } from '@/providers/activity-provider';
 import { useDirectory } from '@/providers/directory-provider';
+import { useContact } from '@/providers/contact-provider';
 
 type MapFilter = 'all' | 'operators' | 'repeaters';
 
@@ -50,6 +51,7 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 export default function MapScreen() {
   const theme = useTheme();
   const { operators, repeaters } = useDirectory();
+  const { openContact } = useContact();
   const { activity } = useActivity();
   const location = useUserLocation();
   const params = useLocalSearchParams<{
@@ -278,6 +280,7 @@ export default function MapScreen() {
                           params: { callsign: operator.callsign },
                         })
                       }
+                      onContact={() => openContact(operator)}
                     />
                   ))}
                 </ScrollView>

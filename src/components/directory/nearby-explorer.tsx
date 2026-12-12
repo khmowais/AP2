@@ -17,6 +17,7 @@ import { useUserLocation } from '@/hooks/use-user-location';
 type NearbyExplorerProps = {
   operators: readonly Operator[];
   onSelectOperator: (operator: Operator) => void;
+  onContactOperator?: (operator: Operator) => void;
 };
 
 type Origin = {
@@ -26,7 +27,11 @@ type Origin = {
   kind: 'device' | 'city';
 };
 
-export function NearbyExplorer({ operators, onSelectOperator }: NearbyExplorerProps) {
+export function NearbyExplorer({
+  operators,
+  onSelectOperator,
+  onContactOperator,
+}: NearbyExplorerProps) {
   const location = useUserLocation();
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [radiusKm, setRadiusKm] = useState<number>(appConfig.defaultNearbyRadiusKm);
@@ -191,6 +196,7 @@ export function NearbyExplorer({ operators, onSelectOperator }: NearbyExplorerPr
           operator={item}
           distanceKm={item.distanceKm}
           onPress={() => onSelectOperator(item)}
+          onContact={onContactOperator ? () => onContactOperator(item) : undefined}
         />
       )}
       ListHeaderComponent={header}

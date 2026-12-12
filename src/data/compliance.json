@@ -8,6 +8,11 @@
     "grantedBy": "PARS management (owner-attested)",
     "evidenceReference": "Owner attestation recorded 2026-12-12. Keep the written approval on file."
   },
+  "contactConsent": {
+    "required": true,
+    "policy": "Publish an operator's phone number only with that operator's consent. Contact details are shown to help licensed amateurs reach each other; they must never be used for marketing, bulk messaging, or any purpose the operator did not agree to.",
+    "withdrawal": "If an operator asks for their number to be removed, delete it from the private operator-details source, rebuild, and publish a new dataset version."
+  },
   "notice": "Operator data is published with permission from PARS management. AP2 Directory is an independent project and is not an official PARS product.",
-  "privacy": "Only city-level locations from the source dataset are shown. The app does not store precise operator addresses. Device location is used on-device only to sort operators by distance; it is never uploaded or shared."
+  "privacy": "Only city-level locations from the source dataset are shown. The app does not store precise operator addresses. Device location is used on-device only to sort operators by distance; it is never uploaded or shared. Phone numbers are included only where the operator has consented, and calling, messaging or copying a number only happens when you tap the action yourself."
 }
