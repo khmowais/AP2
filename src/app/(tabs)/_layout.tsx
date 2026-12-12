@@ -59,12 +59,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="about"
+        name="data"
         options={{
-          title: 'About',
+          title: 'Data',
           tabBarIcon: ({ color, size, focused }) => (
             <Icon
-              name={focused ? 'information-circle' : 'information-circle-outline'}
+              name={focused ? 'database' : 'database-outline'}
               color={typeof color === 'string' ? color : theme.text}
               size={size}
             />

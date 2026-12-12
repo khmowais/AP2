@@ -13,6 +13,15 @@ export type IconName =
   | 'checkmark'
   | 'chevron-back'
   | 'copy-outline'
+  | 'database'
+  | 'database-outline'
+  | 'cloud-done-outline'
+  | 'document-outline'
+  | 'download-outline'
+  | 'key-outline'
+  | 'link-outline'
+  | 'trash-outline'
+  | 'upload-outline'
   | 'close'
   | 'close-circle'
   | 'cloud-offline-outline'
@@ -199,6 +208,64 @@ function renderIcon(name: IconName, common: StrokeProps, stroke: string): ReactN
           <Circle cx={9} cy={7} r={2} fill={stroke} stroke="none" />
           <Circle cx={15} cy={12} r={2} fill={stroke} stroke="none" />
           <Circle cx={7} cy={17} r={2} fill={stroke} stroke="none" />
+        </>
+      );
+    case 'database':
+    case 'database-outline':
+      return (
+        <>
+          <Path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z" {...common} />
+          <Path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" {...common} />
+          <Path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" {...common} />
+        </>
+      );
+    case 'cloud-done-outline':
+      return (
+        <>
+          <Path d="M7 17a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.1A3.6 3.6 0 0 1 19 14.6" {...common} />
+          <Path d="m9 15 2.5 2.5L17 12" {...common} />
+        </>
+      );
+    case 'document-outline':
+      return (
+        <>
+          <Path d="M6 3h8l4 4v14H6z" {...common} />
+          <Path d="M14 3v4h4M9 12h6M9 16h6" {...common} />
+        </>
+      );
+    case 'upload-outline':
+      return (
+        <>
+          <Path d="M12 16V4M7 9l5-5 5 5" {...common} />
+          <Path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" {...common} />
+        </>
+      );
+    case 'download-outline':
+      return (
+        <>
+          <Path d="M12 4v12M7 11l5 5 5-5" {...common} />
+          <Path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" {...common} />
+        </>
+      );
+    case 'key-outline':
+      return (
+        <>
+          <Circle cx={8} cy={8} r={4} {...common} />
+          <Path d="m11 11 8 8M16 16l2-2M18 18l2-2" {...common} />
+        </>
+      );
+    case 'link-outline':
+      return (
+        <>
+          <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11.5 6.8" {...common} />
+          <Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5" {...common} />
+        </>
+      );
+    case 'trash-outline':
+      return (
+        <>
+          <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" {...common} />
+          <Path d="M10 11v5M14 11v5" {...common} />
         </>
       );
     case 'alert-circle-outline':

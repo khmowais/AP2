@@ -214,13 +214,23 @@ export default function DirectoryScreen() {
             </View>
           }
           ListEmptyComponent={
-            <EmptyState
-              icon="search-outline"
-              title="No callsigns found"
-              message="Try a shorter callsign prefix, another band, or a different region."
-              actionLabel="Clear filters"
-              onAction={clearFilters}
-            />
+            operators.length === 0 ? (
+              <EmptyState
+                icon="database-outline"
+                title="No directory loaded"
+                message="Import a CSV from phone storage, or configure the private remote source."
+                actionLabel="Open data settings"
+                onAction={() => router.push('/data')}
+              />
+            ) : (
+              <EmptyState
+                icon="search-outline"
+                title="No callsigns found"
+                message="Try a shorter callsign prefix, another band, or a different region."
+                actionLabel="Clear filters"
+                onAction={clearFilters}
+              />
+            )
           }
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled"

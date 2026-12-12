@@ -50,7 +50,7 @@ export default function RepeatersScreen() {
       <Header
         eyebrow="Repeaters"
         title="Pakistan repeater directory"
-        subtitle={`${repeaters.length} public listings · frequencies and tones`}
+        subtitle={`${repeaters.length} public ${repeaters.length === 1 ? 'listing' : 'listings'} · frequencies and tones`}
       />
 
       <LiveStatusLine />
@@ -59,7 +59,7 @@ export default function RepeatersScreen() {
         <View style={styles.note}>
           <Icon name="alert-circle-outline" size={15} color={theme.warning} />
           <ThemedText type="caption" themeColor="textSecondary" style={styles.noteText}>
-            {unverifiedCount} listing{unverifiedCount === 1 ? '' : 's'} are unverified. Confirm
+            {unverifiedCount} {unverifiedCount === 1 ? 'listing is' : 'listings are'} unverified. Confirm
             frequency, tone and status with PARS or the keeper before use.
           </ThemedText>
         </View>
@@ -113,13 +113,23 @@ export default function RepeatersScreen() {
           </ThemedText>
         }
         ListEmptyComponent={
-          <EmptyState
-            icon="radio-outline"
-            title="No repeaters match"
-            message="Try another band or mode. Repeater data can be updated through the documented sync pipeline."
-            actionLabel={filter === 'all' ? undefined : 'Show all repeaters'}
-            onAction={filter === 'all' ? undefined : () => setFilter('all')}
-          />
+          repeaters.length === 0 ? (
+            <EmptyState
+              icon="database-outline"
+              title="No repeaters loaded"
+              message="Import a CSV from phone storage, or configure the private remote source."
+              actionLabel="Open data settings"
+              onAction={() => router.push('/data')}
+            />
+          ) : (
+            <EmptyState
+              icon="radio-outline"
+              title="No repeaters match"
+              message="Try another band or mode. Repeater data can be updated from the Data screen."
+              actionLabel={filter === 'all' ? undefined : 'Show all repeaters'}
+              onAction={filter === 'all' ? undefined : () => setFilter('all')}
+            />
+          )
         }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}

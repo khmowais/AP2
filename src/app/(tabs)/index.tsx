@@ -53,6 +53,7 @@ export default function MapScreen() {
   const { operators, repeaters } = useDirectory();
   const { openContact } = useContact();
   const { activity } = useActivity();
+  const hasData = operators.length > 0 || repeaters.length > 0;
   const location = useUserLocation();
   const params = useLocalSearchParams<{
     focusCallsign?: string;
@@ -162,7 +163,7 @@ export default function MapScreen() {
       <Header
         eyebrow="AP2 Directory · Pakistan"
         title="Map"
-        subtitle={`${operators.length} callsigns · ${repeaters.length} repeaters · city-level locations`}
+        subtitle={`${operators.length} ${operators.length === 1 ? 'callsign' : 'callsigns'} · ${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'} · city-level locations`}
       />
 
       <View style={styles.toolbar}>
@@ -342,6 +343,24 @@ export default function MapScreen() {
             )}
           </View>
         ) : null}
+        {!hasData ? (
+          <View style={styles.emptyOverlay} pointerEvents="box-none">
+            <View
+              style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+              <Icon name="database-outline" size={22} color={theme.textSecondary} />
+              <ThemedText type="subheading">No directory data</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.emptyMessage}>
+                Import a CSV or configure the private remote source. The app ships with no operator
+                or repeater records.
+              </ThemedText>
+              <Button
+                label="Open data settings"
+                icon="download-outline"
+                onPress={() => router.push('/data')}
+              />
+            </View>
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -392,6 +411,28 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     paddingTop: 2,
+  },
+  emptyOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.three,
+  },
+  emptyCard: {
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'flex-start',
+    width: '100%',
+    maxWidth: 420,
+  },
+  emptyMessage: {
+    maxWidth: 420,
   },
   sheetHandle: {
     width: 38,

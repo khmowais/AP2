@@ -93,15 +93,17 @@ export default function RepeaterScreen() {
           }
           style={styles.actionButton}
         />
-        <Button
-          label="Source listing"
-          icon="open-outline"
-          variant="secondary"
-          onPress={() => {
-            void WebBrowser.openBrowserAsync(repeater.source.url);
-          }}
-          style={styles.actionButton}
-        />
+        {repeater.source.url ? (
+          <Button
+            label="Source listing"
+            icon="open-outline"
+            variant="secondary"
+            onPress={() => {
+              void WebBrowser.openBrowserAsync(repeater.source.url as string);
+            }}
+            style={styles.actionButton}
+          />
+        ) : null}
       </View>
 
       {repeater.verificationStatus === 'unverified' ? (
@@ -205,7 +207,7 @@ export default function RepeaterScreen() {
         <SectionTitle title="Location" />
         <Card style={styles.stack}>
           <DetailRow label="City" value={repeater.city} />
-          <DetailRow label="Region" value={repeater.region} />
+          <DetailRow label="Region" value={repeater.region ?? 'Not listed'} />
           <DetailRow
             label="Position accuracy"
             value={repeater.locationPrecision === 'approximate' ? 'Approximate' : 'City centre'}
