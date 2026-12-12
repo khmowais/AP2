@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { LiveStatusLine } from '@/components/repeaters/live-status-line';
 import { RepeaterRow } from '@/components/repeaters/repeater-row';
@@ -48,8 +48,7 @@ export default function RepeatersScreen() {
   return (
     <Screen style={styles.screen}>
       <Header
-        eyebrow="Repeaters"
-        title="Pakistan repeater directory"
+        title="Repeaters"
         subtitle={`${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'} · offline`}
       />
 
@@ -59,17 +58,12 @@ export default function RepeatersScreen() {
         <View style={styles.note}>
           <Icon name="alert-circle-outline" size={15} color={theme.warning} />
           <ThemedText type="caption" themeColor="textSecondary" style={styles.noteText}>
-            {unverifiedCount} {unverifiedCount === 1 ? 'listing is' : 'listings are'} unverified. Confirm
-            frequency, tone and status with PARS or the keeper before use.
+            {unverifiedCount} {unverifiedCount === 1 ? 'listing is' : 'listings are'} unverified. Confirm details before use.
           </ThemedText>
         </View>
       ) : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={styles.filterScroll}>
+      <View style={styles.filterRow}>
         {FILTERS.map((option) => {
           const count =
             option.key === 'all'
@@ -88,7 +82,7 @@ export default function RepeatersScreen() {
             />
           );
         })}
-      </ScrollView>
+      </View>
 
       <FlatList
         data={filtered}
@@ -117,9 +111,9 @@ export default function RepeatersScreen() {
             <EmptyState
               icon="database-outline"
               title="No repeaters loaded"
-              message="Import a CSV from phone storage, or configure the private remote source."
-              actionLabel="Open data settings"
-              onAction={() => router.push('/data')}
+              message="Import the directory file in Settings."
+              actionLabel="Open Settings"
+              onAction={() => router.push('/settings')}
             />
           ) : (
             <EmptyState
@@ -155,15 +149,12 @@ const styles = StyleSheet.create({
   noteText: {
     flex: 1,
   },
-  filterScroll: {
-    flexGrow: 0,
-    flexShrink: 0,
-    height: 44,
-  },
   filterRow: {
-    gap: Spacing.three,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.one,
+    paddingVertical: Spacing.two,
   },
   count: {
     paddingVertical: Spacing.two,

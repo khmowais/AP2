@@ -36,11 +36,9 @@ export const appConfig = {
     readEndpoint(typeof extra.repeaterActivityUrl === 'string' ? extra.repeaterActivityUrl : undefined),
   releaseFeedUrl:
     readEndpoint(process.env.EXPO_PUBLIC_RELEASE_FEED_URL) ?? RELEASE_FEED_URL,
-  releasePageUrl: 'https://github.com/khmowais/AP2/releases',
   requestTimeoutMs: 12_000,
   remoteTimeoutMs: 25_000,
   releaseTimeoutMs: 10_000,
-  updateCheckIntervalMs: 24 * 60 * 60 * 1000,
   activityPollIntervalMs: 20_000,
   activityStaleAfterMs: 90_000,
   nearbyRadiusOptionsKm: [25, 50, 100, 250] as const,
@@ -50,5 +48,4 @@ export const appConfig = {
 export const appInfo = {
   name: 'AP2 Directory',
   version: Constants.expoConfig?.version ?? '1.0.0',
-  mapAttribution: 'Map boundaries: geoBoundaries (ODbL 1.0). Simplified, not authoritative.',
 } as const;

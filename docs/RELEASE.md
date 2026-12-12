@@ -25,7 +25,7 @@ information, and keep a stable reference in `compliance.json`.
 - [ ] `src/test/fixtures/dataset.json` is synthetic and imported only by tests.
 - [ ] No Worker token, Cloudflare credential, or `.env` with secrets in the repo or build profile.
 - [ ] `git grep -nE "AP2[0-9A-Z]|callsign" -- src` shows no real records.
-- [ ] Exported web bundle (`npx expo export --platform web`) contains no operator/repeater data.
+- [ ] Exported Android bundle (`npx expo export --platform android`) contains no operator/repeater data.
 - [ ] The app starts empty on a fresh install and shows the "no directory data" state.
 
 ## 3. CSV import QA (device)
@@ -78,25 +78,25 @@ npm test
 npm run test:coverage
 npx expo-doctor
 npm run release:check
-npx expo export --platform web --output-dir /tmp/ap2-web-export
+npx expo export --platform android --output-dir /tmp/ap2-android-export
 ```
 
 ## 6. Device QA matrix
 
-Test on at least one Android device/emulator and one iPhone or simulator, plus web:
+Test on at least one low-end Android device or emulator:
 
-- [ ] Empty states on Map, Callsigns and Repeaters point to Data.
+- [ ] Empty states on Map, Callsigns and Repeaters point to Settings.
 - [ ] Callsign lookup: exact, prefix, partial, slash-separated portable call.
 - [ ] Band filter combines with region and search.
 - [ ] Contact sheet: copy, call, WhatsApp; operators without numbers show no actions.
 - [ ] Nearby discovery with permission granted, denied, services off, and manual city selection.
 - [ ] Map pins, clusters, zoom and reset work with imported data.
-- [ ] Peak triangles and height labels declutter correctly; the Maidenhead grid toggle labels squares
-      when zoomed in.
-- [ ] The staging APK installs and opens without a Metro server; the correct ABI APK is under ~16 MB
-      and the installed app is around 35 MB.
+- [ ] Contours stay aligned while panning and zooming; no grid or peak overlays are present.
+- [ ] Map is usable in dark mode and with the device offline (airplane mode).
+- [ ] The staging APK installs and opens without a Metro server; the correct ABI APK is under ~18 MB
+      and the installed app is around 37 MB.
 - [ ] Repeaters list and detail show frequencies, tones and live states correctly.
-- [ ] Data screen shows current status, last successful sync, and import summaries.
+- [ ] Settings shows directory status, offline-map status, manual update check and import summaries.
 - [ ] Dark mode and large text remain legible; controls have adequate tap targets.
 - [ ] Deep link `ap2directory://configure#…` opens the app and applies the configuration.
 

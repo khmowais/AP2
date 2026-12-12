@@ -27,11 +27,12 @@ export default function AboutScreen() {
       <View style={styles.hero}>
         <ThemedText type="heading">AP2 Directory</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Offline operator directory, repeater map and travel companion for Pakistani hams.
+          Offline operator directory, terrain map and repeater guide for Pakistani hams.
         </ThemedText>
         <View style={styles.badges}>
           <Badge label={`Version ${appInfo.version}`} tone="brand" />
           <Badge label="Built for PARS" tone="success" />
+          <Badge label="Works offline" tone="neutral" />
         </View>
       </View>
 
@@ -51,12 +52,6 @@ export default function AboutScreen() {
           />
           <View style={[styles.rule, { backgroundColor: theme.border }]} />
           <CreditRow
-            name="OpenStreetMap contributors"
-            role="Peak names and heights (ODbL)"
-            icon="mountain-outline"
-          />
-          <View style={[styles.rule, { backgroundColor: theme.border }]} />
-          <CreditRow
             name="Mapzen Terrain Tiles / AWS Open Data"
             role="Elevation, hillshade and contour data (SRTM)"
             icon="layers-outline"
@@ -69,8 +64,8 @@ export default function AboutScreen() {
           />
         </Card>
         <ThemedText type="caption" themeColor="textSecondary">
-          Repeater records keep the source credited in each record. Terrain, boundaries and heights
-          are approximate and not for navigation.
+          Repeater records keep the source credited in each record. Terrain and boundaries are
+          approximate and not for navigation.
         </ThemedText>
       </View>
 
@@ -115,7 +110,6 @@ function CreditRow({
   icon:
     | 'person-outline'
     | 'people-outline'
-    | 'mountain-outline'
     | 'layers-outline'
     | 'map-outline';
 }) {

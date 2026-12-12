@@ -7,7 +7,7 @@ runtime (see [CSV-IMPORT.md](CSV-IMPORT.md)). The public repository also contain
 `src/test/fixtures/dataset.json` is synthetic and used only by unit tests.
 
 The earlier 2023 PARS seed, its repeater list and the generated JSON dataset were archived **outside**
-the repository before this change. They are not part of the APK, the web export, or Git history
+the repository before this change. They are not part of the APK or Git history
 going forward.
 
 ## Permission status
@@ -35,7 +35,7 @@ Operators without a phone number simply have no contact actions.
 ## Remote source
 
 The token distributed in the configuration link is a **shared read-only secret** for the Worker. It
-is stored with `expo-secure-store` (Android Keystore / iOS Keychain). It is never bundled in the APK,
+is stored with `expo-secure-store` (Android Keystore). It is never bundled in the APK,
 never written to AsyncStorage, never logged, and only shown masked.
 
 Rotating the Worker secret requires distributing a new configuration link. The endpoint stays the
@@ -70,7 +70,5 @@ required permission/documentation files are missing.
   and other public sources). Hillshade and contours are generated locally; see
   [TERRAIN.md](TERRAIN.md). Not for navigation.
 - Map boundaries: geoBoundaries PAK ADM0/ADM1, ODbL 1.0. Simplified and not authoritative.
-- Peak names and heights: © OpenStreetMap contributors, ODbL 1.0. Heights are as tagged in OSM and
-  may be approximate.
 - City gazetteer from earlier builds: © OpenStreetMap contributors, ODbL 1.0.
 - Imported CSVs: the publisher is responsible for having the rights to distribute the contents.

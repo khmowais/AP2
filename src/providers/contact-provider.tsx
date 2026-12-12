@@ -83,7 +83,7 @@ export function ContactProvider({ children }: PropsWithChildren) {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Close contact options"
-                    hitSlop={10}
+                    hitSlop={14}
                     onPress={closeContact}
                     style={({ pressed }) => pressed && styles.pressed}>
                     <Icon name="close" size={20} color={theme.textSecondary} />

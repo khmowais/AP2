@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ErrorBoundary } from '@/components/error-boundary';
 import { Colors } from '@/constants/theme';
 import { ActivityProvider } from '@/providers/activity-provider';
 import { DirectoryProvider } from '@/providers/directory-provider';
@@ -39,26 +40,28 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={navigationTheme(scheme)}>
-        <DirectoryProvider>
-          <ActivityProvider>
-            <ContactProvider>
-              <UpdateProvider>
-                <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
-                    animation: 'slide_from_right',
-                  }}>
-                  <Stack.Screen name="(tabs)" />
-                  <Stack.Screen name="operator/[callsign]" />
-                  <Stack.Screen name="repeater/[id]" />
-                <Stack.Screen name="about" />
-                </Stack>
-              </UpdateProvider>
-            </ContactProvider>
-          </ActivityProvider>
-        </DirectoryProvider>
+        <ErrorBoundary>
+          <DirectoryProvider>
+            <ActivityProvider>
+              <ContactProvider>
+                <UpdateProvider>
+                  <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: colors.background },
+                      animation: 'fade',
+                    }}>
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="operator/[callsign]" />
+                    <Stack.Screen name="repeater/[id]" />
+                    <Stack.Screen name="about" />
+                  </Stack>
+                </UpdateProvider>
+              </ContactProvider>
+            </ActivityProvider>
+          </DirectoryProvider>
+        </ErrorBoundary>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

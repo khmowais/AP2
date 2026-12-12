@@ -26,7 +26,7 @@ export function DetailHeader({ label, action }: DetailHeaderProps) {
           else router.replace('/');
         }}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-        <Icon name="chevron-back" size={20} color={theme.text} />
+        <Icon name="chevron-back" size={24} color={theme.text} />
       </Pressable>
       <ThemedText type="caption" themeColor="textSecondary" style={styles.label}>
         {label}
@@ -53,9 +53,9 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   back: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

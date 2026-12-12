@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { toMaidenhead, toMaidenheadSquare } from '@/domain/maidenhead';
+import { toMaidenhead } from '@/domain/maidenhead';
 
 describe('toMaidenhead', () => {
   it('formats six-character locators', () => {
     expect(toMaidenhead(33.6938, 73.0652)).toBe('MM63MQ');
     expect(toMaidenhead(0, 0)).toBe('JJ00AA');
-  });
-
-  it('produces the four-character square', () => {
-    const locator = toMaidenheadSquare(33.6938, 73.0652);
-    expect(locator).toHaveLength(4);
-    expect(locator).toBe(toMaidenhead(33.6938, 73.0652).slice(0, 4));
   });
 
   it('clamps coordinates at the poles and antimeridian', () => {

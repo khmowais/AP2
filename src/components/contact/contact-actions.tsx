@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   number: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
@@ -136,8 +136,8 @@ const styles = StyleSheet.create({
   },
   action: {
     flexGrow: 1,
-    flexBasis: 96,
-    minHeight: 42,
+    flexBasis: 112,
+    minHeight: 50,
     paddingHorizontal: 6,
   },
 });

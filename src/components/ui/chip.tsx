@@ -30,7 +30,9 @@ export function Chip({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        accessibilityLabel={count === undefined ? label : `${label}, ${count} items`}
+        accessibilityLabel={
+          count === undefined ? label : `${label}, ${count} ${count === 1 ? 'item' : 'items'}`
+        }
         onPress={onPress}
         style={({ pressed }) => [
           styles.quiet,
@@ -54,7 +56,9 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={count === undefined ? label : `${label}, ${count} items`}
+      accessibilityLabel={
+        count === undefined ? label : `${label}, ${count} ${count === 1 ? 'item' : 'items'}`
+      }
       onPress={onPress}
       style={({ pressed }) => [
         styles.solid,
@@ -82,19 +86,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
-    minHeight: 32,
+    minHeight: 44,
     borderRadius: Radius.sm,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
   },
   quiet: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 5,
-    minHeight: 34,
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
     borderBottomWidth: 2,
     paddingHorizontal: 2,
-    paddingTop: 4,
   },
   pressed: {
     opacity: 0.65,

@@ -14,7 +14,7 @@
 
 ```
 app/                 Expo Router routes and screen composition
-  (tabs)/            Map, Callsigns, Repeaters, Data (settings + about)
+  (tabs)/            Map, Callsigns, Repeaters, Settings
   operator/[callsign] detail
   repeater/[id]      detail
   configure          landing screen for configuration links
@@ -94,7 +94,7 @@ The client only implements the consumer side:
    so the token never reaches the Worker or CDN logs.
 2. `parseRemoteConfigLink` validates the endpoint (HTTPS, no embedded credentials) and the token.
 3. The endpoint/label/date are stored in AsyncStorage; the token goes to `expo-secure-store`
-   (Android Keystore / iOS Keychain). The web preview falls back to localStorage and says so.
+   (Android Keystore).
 4. **Download / update** fetches the endpoint with `Authorization: Bearer …`, validates the content
    type and size, then runs the same import pipeline.
 5. Data is only fetched when the user presses **Download / update**. There is no periodic sync and
@@ -106,12 +106,12 @@ Server side: a Cloudflare Worker and a private Workers KV namespace (see [CLOUDF
 
 ## App updates
 
-- `UpdateProvider` reads the latest published GitHub Release at most once every 24 hours, on launch.
+- Updates are checked only when the user presses **Check now** in Settings; launch is offline.
 - Build numbers are parsed from the release asset name (`…-b<build>.apk`) and compared with
   `expo-application`'s `nativeBuildVersion`.
 - Pre-releases (staging) and drafts are ignored.
-- A newer release shows a dismissible banner on the map and a card in Data; the APK is downloaded
-  through the system browser so Android can confirm the install.
+- A newer release shows a card in Settings; the APK is downloaded through the system browser so
+  Android can confirm the install.
 - No background task, push service, or device identifier is used.
 
 See [RELEASING.md](RELEASING.md).
@@ -125,13 +125,14 @@ See [RELEASING.md](RELEASING.md).
 - `components/map/projection.ts` uses Web-Mercator latitude and fits Pakistan's bounding box; the
   terrain raster and contours use the same projection.
 - Cities are grouped (`city | region | rounded coordinates`) and clustered in screen space.
-- Peak heights come from a generated OpenStreetMap extract (`src/data/map/peaks.ts`); labels are
-  decluttered by screen distance and appear as you zoom in.
-- An optional Maidenhead grid is computed on the device and clipped to the country outline.
+- Two terrain layers share the projection: a regional overview and a higher-resolution Pakistan
+  detail layer. The detail layer is mounted only when it can cover the viewport, so only one large
+  bitmap is decoded at a time.
 - Contour detail steps from 2000 m at the national view to 250 m at close zoom; path lists are
-  memoized by interval so panning does not rebuild them.
+  memoized by interval so panning does not rebuild them. Contours and the raster live in the same
+  transformed SVG group, which keeps them synchronized during pan and zoom.
 - Marker sizes and labels stay screen-constant; geometry paths are memoized.
-- Nothing is requested from a tile provider at runtime.
+- Nothing is requested from a tile provider at runtime. The app does not check GitHub on launch.
 
 ## Security and privacy
 

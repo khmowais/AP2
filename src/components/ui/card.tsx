@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   padded: {
-    padding: 14,
+    padding: 16,
   },
   pressed: {
     opacity: 0.7,

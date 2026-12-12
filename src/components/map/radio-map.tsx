@@ -6,11 +6,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, {
   Circle,
-  ClipPath,
-  Defs,
   G,
   Image as SvgImage,
-  Line,
   Path,
   Rect,
   Text as SvgText,
@@ -21,20 +18,20 @@ import {
   PAKISTAN_OUTLINE,
   PAKISTAN_PROVINCES,
 } from '@/data/map/pakistan-geometry';
-import { PAKISTAN_PEAKS } from '@/data/map/peaks';
-import { TERRAIN_IMAGE } from '@/data/map/terrain-image';
+import { TERRAIN_IMAGES } from '@/data/map/terrain-image';
 import {
   TERRAIN_ATTRIBUTION,
-  TERRAIN_BOUNDS,
-  TERRAIN_CONTOURS,
+  TERRAIN_DETAIL,
+  TERRAIN_DETAIL_MIN_SCALE,
   TERRAIN_LEGEND,
+  TERRAIN_OVERVIEW,
+  boxContains,
   contourIntervalForScale,
   contourLabelsForInterval,
   contourLevelsForInterval,
+  type TerrainLayer,
 } from '@/data/map/terrain';
 import { clusterScreenPoints, type ScreenCluster } from '@/domain/clusters';
-import { isPointInRings } from '@/domain/geo';
-import { toMaidenheadSquare } from '@/domain/maidenhead';
 import { findRepeaterActivity } from '@/domain/activity';
 import { formatFrequency } from '@/domain/format';
 import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/types';
@@ -151,8 +148,6 @@ export function RadioMap({
   }));
   const [viewport, setViewport] = useState<Viewport>({ scale: 1, x: 0, y: 0 });
   const [selectedClusterKey, setSelectedClusterKey] = useState<string | null>(null);
-  const [showPeaks, setShowPeaks] = useState(true);
-  const [showGrid, setShowGrid] = useState(false);
   const [selectedRepeaterId, setSelectedRepeaterId] = useState<string | null>(null);
   const viewportRef = useRef(viewport);
   const gestureStartRef = useRef<Viewport>(viewport);
@@ -218,36 +213,60 @@ export function RadioMap({
     };
   }, [projector, size.width, size.height]);
 
-  const terrain = useMemo(() => {
-    const northWest = projector.project({
-      latitude: TERRAIN_BOUNDS.maxLatitude,
-      longitude: TERRAIN_BOUNDS.minLongitude,
-    });
-    const southEast = projector.project({
-      latitude: TERRAIN_BOUNDS.minLatitude,
-      longitude: TERRAIN_BOUNDS.maxLongitude,
-    });
+  const layerBoxes = useMemo(() => {
+    const projectLayer = (layer: TerrainLayer) => {
+      const northWest = projector.project({
+        latitude: layer.bounds.maxLatitude,
+        longitude: layer.bounds.minLongitude,
+      });
+      const southEast = projector.project({
+        latitude: layer.bounds.minLatitude,
+        longitude: layer.bounds.maxLongitude,
+      });
+      return {
+        x: northWest.x,
+        y: northWest.y,
+        width: southEast.x - northWest.x,
+        height: southEast.y - northWest.y,
+      };
+    };
+
     return {
-      x: northWest.x,
-      y: northWest.y,
-      width: southEast.x - northWest.x,
-      height: southEast.y - northWest.y,
+      overview: projectLayer(TERRAIN_OVERVIEW),
+      detail: projectLayer(TERRAIN_DETAIL),
     };
   }, [projector]);
 
+  // The detailed raster is only mounted when it can cover the whole viewport.
+  // That keeps only one terrain bitmap decoded on low-memory phones and avoids
+  // showing a sharp layer with blurry base map visible around its edges.
+  const visibleContentBox = {
+    x: size.width / 2 - (size.width / 2 + viewport.x) / viewport.scale,
+    y: size.height / 2 - (size.height / 2 + viewport.y) / viewport.scale,
+    width: size.width / viewport.scale,
+    height: size.height / viewport.scale,
+  };
+  const detailActive =
+    viewport.scale >= TERRAIN_DETAIL_MIN_SCALE &&
+    boxContains(layerBoxes.detail, visibleContentBox);
+
+  const activeLayer = detailActive ? TERRAIN_DETAIL : TERRAIN_OVERVIEW;
+  const activeContours = activeLayer.contours;
+  const terrain = detailActive ? layerBoxes.detail : layerBoxes.overview;
   const contourInterval = contourIntervalForScale(viewport.scale);
+
   // The interval only changes at zoom thresholds, so the path arrays stay
   // referentially stable while panning instead of being rebuilt every frame.
   const contourLevels = useMemo(
-    () => contourLevelsForInterval(contourInterval),
-    [contourInterval],
+    () => contourLevelsForInterval(activeContours, contourInterval),
+    [activeContours, contourInterval],
   );
   const contourLabels = useMemo(
-    () => contourLabelsForInterval(contourInterval),
-    [contourInterval],
+    () => contourLabelsForInterval(activeContours, contourInterval),
+    [activeContours, contourInterval],
   );
-  const contourScaleX = terrain.width / TERRAIN_CONTOURS.width;
-  const contourScaleY = terrain.height / TERRAIN_CONTOURS.height;
+  const contourScaleX = terrain.width / activeContours.width;
+  const contourScaleY = terrain.height / activeContours.height;
   const isDark = scheme === 'dark';
 
   const cityGroups = useMemo(() => groupOperatorsByCity(operators), [operators]);
@@ -360,100 +379,6 @@ export function RadioMap({
     return screenToView(projector.project(userLocation));
   }, [projector, screenToView, size.width, userLocation]);
 
-  const peaks = useMemo(() => {
-    if (!showPeaks || size.width === 0) return [];
-
-    const limit =
-      viewport.scale >= 2.6 ? 70 : viewport.scale >= 1.6 ? 28 : 9;
-
-    return PAKISTAN_PEAKS.filter((peak) =>
-      isPointInRings(peak.longitude, peak.latitude, PAKISTAN_OUTLINE),
-    )
-      .map((peak) => {
-        const point = projector.project({
-          latitude: peak.latitude,
-          longitude: peak.longitude,
-        });
-        const screen = screenToView(point);
-        return { ...peak, x: screen.x, y: screen.y };
-      })
-      .filter(
-        (peak) =>
-          peak.x > -40 &&
-          peak.x < size.width + 40 &&
-          peak.y > -40 &&
-          peak.y < size.height + 40,
-      )
-      .slice(0, limit);
-  }, [projector, screenToView, showPeaks, size.height, size.width, viewport.scale]);
-
-  const peakLabelLimit = viewport.scale >= 2.6 ? 20 : viewport.scale >= 1.6 ? 10 : 3;
-
-  const peakLabelKeys = useMemo(() => {
-    const keys = new Set<string>();
-    const placed: { x: number; y: number }[] = [];
-
-    for (const peak of peaks) {
-      if (keys.size >= peakLabelLimit) break;
-      const overlaps = placed.some(
-        (point) => Math.abs(point.x - peak.x) < 160 && Math.abs(point.y - peak.y) < 30,
-      );
-      if (overlaps) continue;
-      keys.add(peakKey(peak));
-      placed.push({ x: peak.x, y: peak.y });
-    }
-
-    return keys;
-  }, [peakLabelLimit, peaks]);
-
-  const grid = useMemo(() => {
-    if (!showGrid || size.width === 0) return { lines: [], labels: [] as { x: number; y: number; code: string }[] };
-
-    const minLongitude = Math.ceil(PAKISTAN_BOUNDS.minLongitude / 2) * 2;
-    const maxLongitude = Math.floor(PAKISTAN_BOUNDS.maxLongitude / 2) * 2;
-    const minLatitude = Math.ceil(PAKISTAN_BOUNDS.minLatitude);
-    const maxLatitude = Math.floor(PAKISTAN_BOUNDS.maxLatitude);
-
-    const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
-
-    for (let longitude = minLongitude; longitude <= maxLongitude; longitude += 2) {
-      const top = projector.project({ latitude: maxLatitude + 1, longitude });
-      const bottom = projector.project({ latitude: minLatitude - 1, longitude });
-      lines.push({ x1: top.x, y1: top.y, x2: bottom.x, y2: bottom.y });
-    }
-
-    for (let latitude = minLatitude; latitude <= maxLatitude; latitude += 1) {
-      const left = projector.project({ latitude, longitude: minLongitude - 1 });
-      const right = projector.project({ latitude, longitude: maxLongitude + 1 });
-      lines.push({ x1: left.x, y1: left.y, x2: right.x, y2: right.y });
-    }
-
-    const labels: { x: number; y: number; code: string }[] = [];
-    if (viewport.scale >= 1.45) {
-      for (let longitude = minLongitude; longitude < maxLongitude; longitude += 2) {
-        for (let latitude = minLatitude; latitude < maxLatitude; latitude += 1) {
-          const centerLongitude = longitude + 1;
-          const centerLatitude = latitude + 0.5;
-          if (!isPointInRings(centerLongitude, centerLatitude, PAKISTAN_OUTLINE)) continue;
-
-          const point = projector.project({
-            latitude: centerLatitude,
-            longitude: centerLongitude,
-          });
-          labels.push({
-            x: point.x,
-            y: point.y,
-            code: toMaidenheadSquare(centerLatitude, centerLongitude),
-          });
-        }
-      }
-    }
-
-    return { lines, labels };
-  }, [projector, showGrid, size.width, viewport.scale]);
-
-  const outlinePath = useMemo(() => geography.outline.join(' '), [geography.outline]);
-
   useEffect(() => {
     if (!focus || size.width === 0 || size.height === 0) return;
 
@@ -560,7 +485,7 @@ export function RadioMap({
     return `translate(${centerX + viewport.x}, ${centerY + viewport.y}) scale(${viewport.scale}) translate(${-centerX}, ${-centerY})`;
   }, [size.height, size.width, viewport]);
 
-  const operatorMarkerRadius = (weight: number) => 10 + Math.min(8, Math.sqrt(weight) * 1.8);
+  const operatorMarkerRadius = (weight: number) => 12 + Math.min(10, Math.sqrt(weight) * 2);
 
   if (size.width === 0 || size.height === 0) {
     return (
@@ -584,14 +509,21 @@ export function RadioMap({
       <GestureDetector gesture={composedGesture}>
         <View style={styles.gestureSurface} collapsable={false}>
           <Svg width={size.width} height={size.height} accessibilityLabel="Map of Pakistan">
-            <Defs>
-              <ClipPath id="pak-clip">
-                <Path d={outlinePath} />
-              </ClipPath>
-            </Defs>
             <G transform={mapTransform}>
+              {/* Solid province fills sit under the raster. If a device ever
+                  fails to decode the image, the map still has its land shape. */}
+              {geography.provinces.map((province, index) => (
+                <Path
+                  key={`fill-${province.id}`}
+                  d={province.paths.join(' ')}
+                  fill={index % 2 === 0 ? theme.mapLand : theme.mapLandAlt}
+                  fillRule="evenodd"
+                  stroke="none"
+                />
+              ))}
+
               <SvgImage
-                href={TERRAIN_IMAGE}
+                href={TERRAIN_IMAGES[activeLayer.id]}
                 x={terrain.x}
                 y={terrain.y}
                 width={terrain.width}
@@ -609,18 +541,10 @@ export function RadioMap({
                 />
               ) : null}
 
-              {geography.provinces.map((province, index) => (
-                <Path
-                  key={province.id}
-                  d={province.paths.join(' ')}
-                  fill={index % 2 === 0 ? theme.mapLand : theme.mapLandAlt}
-                  fillOpacity={isDark ? 0.06 : 0.08}
-                  fillRule="evenodd"
-                  stroke={theme.mapBorder}
-                  strokeWidth={0.7 / viewport.scale}
-                  strokeLinejoin="round"
-                />
-              ))}
+              {/* Contours are drawn in the same transformed group as the
+                  raster. Never use vectorEffect here: Android resets the SVG
+                  canvas matrix for non-scaling strokes, which leaves contours
+                  stuck in place while the map pans. */}
               <G
                 transform={`translate(${terrain.x}, ${terrain.y}) scale(${contourScaleX}, ${contourScaleY})`}
                 pointerEvents="none">
@@ -630,8 +554,11 @@ export function RadioMap({
                     d={level.d}
                     fill="none"
                     stroke={theme.background}
-                    strokeWidth={(level.index ? 1.6 : level.major ? 1.1 : 0.7) + 1.2}
-                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={
+                      ((level.index ? 1.35 : 0.9) + 1.1) /
+                      viewport.scale /
+                      contourScaleX
+                    }
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     opacity={level.index ? 0.5 : 0.3}
@@ -643,8 +570,11 @@ export function RadioMap({
                     d={level.d}
                     fill="none"
                     stroke={level.index ? theme.mapContourStrong : theme.mapContour}
-                    strokeWidth={level.index ? 1.6 : level.major ? 1.1 : 0.7}
-                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={
+                      (level.index ? 1.35 : level.major ? 0.9 : 0.6) /
+                      viewport.scale /
+                      contourScaleX
+                    }
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     opacity={level.index ? 0.95 : level.major ? 0.75 : 0.5}
@@ -654,15 +584,15 @@ export function RadioMap({
 
               <G pointerEvents="none">
                 {contourLabels.map((label, index) => {
-                  const labelWidth = 28 / viewport.scale;
-                  const labelHeight = 13 / viewport.scale;
+                  const labelWidth = 32 / viewport.scale;
+                  const labelHeight = 14 / viewport.scale;
                   return (
                     <G
                       key={`contour-label-${label.m}-${index}`}
                       transform={`translate(${
-                        terrain.x + (label.x / TERRAIN_CONTOURS.width) * terrain.width
+                        terrain.x + (label.x / activeContours.width) * terrain.width
                       }, ${
-                        terrain.y + (label.y / TERRAIN_CONTOURS.height) * terrain.height
+                        terrain.y + (label.y / activeContours.height) * terrain.height
                       }) rotate(${label.angle})`}>
                       <Rect
                         x={-labelWidth / 2}
@@ -671,13 +601,13 @@ export function RadioMap({
                         height={labelHeight}
                         rx={2 / viewport.scale}
                         fill={theme.card}
-                        opacity={0.84}
+                        opacity={0.86}
                       />
                       <SvgText
                         x={0}
-                        y={labelHeight / 2 - 3.2 / viewport.scale}
+                        y={labelHeight / 2 - 3.4 / viewport.scale}
                         fill={theme.mapContourStrong}
-                        fontSize={9 / viewport.scale}
+                        fontSize={10.5 / viewport.scale}
                         fontWeight="700"
                         textAnchor="middle">
                         {label.m}
@@ -687,6 +617,17 @@ export function RadioMap({
                 })}
               </G>
 
+              {geography.provinces.map((province) => (
+                <Path
+                  key={`border-${province.id}`}
+                  d={province.paths.join(' ')}
+                  fill="none"
+                  fillRule="evenodd"
+                  stroke={theme.mapBorder}
+                  strokeWidth={0.8 / viewport.scale}
+                  strokeLinejoin="round"
+                />
+              ))}
               {geography.outline.map((path, index) => (
                 <Path
                   key={`outline-${index}`}
@@ -697,37 +638,6 @@ export function RadioMap({
                   strokeLinejoin="round"
                 />
               ))}
-
-              {showGrid ? (
-                <G clipPath="url(#pak-clip)" pointerEvents="none">
-                  {grid.lines.map((line, index) => (
-                    <Line
-                      key={`grid-line-${index}`}
-                      x1={line.x1}
-                      y1={line.y1}
-                      x2={line.x2}
-                      y2={line.y2}
-                      stroke={theme.mapBorder}
-                      strokeWidth={0.6 / viewport.scale}
-                      strokeDasharray={`${2 / viewport.scale} ${3 / viewport.scale}`}
-                      opacity={0.55}
-                    />
-                  ))}
-                  {grid.labels.map((label) => (
-                    <SvgText
-                      key={`grid-label-${label.code}-${label.x.toFixed(1)}-${label.y.toFixed(1)}`}
-                      x={label.x}
-                      y={label.y}
-                      fill={theme.mapLabel}
-                      fontSize={9 / viewport.scale}
-                      fontWeight="600"
-                      textAnchor="middle"
-                      opacity={0.75}>
-                      {label.code}
-                    </SvgText>
-                  ))}
-                </G>
-              ) : null}
             </G>
 
             {userMarker ? (
@@ -742,7 +652,7 @@ export function RadioMap({
                 <Circle
                   cx={userMarker.x}
                   cy={userMarker.y}
-                  r={7}
+                  r={8}
                   fill={USER_LOCATION_COLOR}
                   stroke={theme.card}
                   strokeWidth={2}
@@ -766,7 +676,7 @@ export function RadioMap({
                   x={focusMarker.x}
                   y={focusMarker.y - 18}
                   fill={theme.mapLabel}
-                  fontSize={10}
+                  fontSize={12}
                   fontWeight="600"
                   textAnchor="middle">
                   {markerLabel(focusMarker.label)}
@@ -778,31 +688,6 @@ export function RadioMap({
       </GestureDetector>
 
       <View style={styles.markerLayer} pointerEvents="box-none">
-        {showPeaks
-          ? peaks.map((peak, index) => (
-              <View
-                key={peakKey(peak)}
-                style={[styles.peak, { left: peak.x, top: peak.y }]}
-                pointerEvents="none">
-                <ThemedText style={[styles.peakGlyph, { color: theme.mapLabel }]}>▲</ThemedText>
-                {peakLabelKeys.has(peakKey(peak)) ? (
-                  <View
-                    style={[
-                      styles.peakLabel,
-                      { backgroundColor: theme.card, borderColor: theme.border },
-                    ]}>
-                    <ThemedText
-                      type="caption"
-                      style={[styles.peakText, { color: theme.mapLabel }]}
-                      numberOfLines={1}>
-                      {peak.name} · {formatElevation(peak.elevationM)} m
-                    </ThemedText>
-                  </View>
-                ) : null}
-              </View>
-            ))
-          : null}
-
         {clusters.map((cluster) => {
           const radius = operatorMarkerRadius(cluster.weight);
           const isSelected = selectedClusterKey === cluster.key;
@@ -821,6 +706,7 @@ export function RadioMap({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${cluster.title}, ${cluster.weight} operators`}
+                hitSlop={12}
                 onPress={() => {
                   setSelectedClusterKey(cluster.key);
                   setSelectedRepeaterId(null);
@@ -847,7 +733,7 @@ export function RadioMap({
                   type="smallBold"
                   style={[
                     styles.clusterCount,
-                    { color: theme.onBrand, fontSize: cluster.weight > 9 ? 11 : 12 },
+                    { color: theme.onBrand, fontSize: cluster.weight > 9 ? 13 : 14 },
                   ]}>
                   {cluster.weight}
                 </ThemedText>
@@ -881,7 +767,7 @@ export function RadioMap({
           return (
             <View
               key={repeater.id}
-              style={[styles.markerWrapper, { left: x - 75, top: y - 11 }]}
+              style={[styles.markerWrapper, { left: x - 75, top: y - 13 }]}
               pointerEvents="box-none">
               <View style={styles.repeaterMarkerWrap} pointerEvents="box-none">
                 <Pressable
@@ -889,6 +775,7 @@ export function RadioMap({
                   accessibilityLabel={`${repeater.callsign} repeater, ${formatFrequency(
                     repeater.outputFrequencyMHz,
                   )}`}
+                  hitSlop={12}
                   onPress={() => {
                     setSelectedRepeaterId(repeater.id);
                     setSelectedClusterKey(null);
@@ -943,25 +830,6 @@ export function RadioMap({
         <MapControl icon="add" label="Zoom in" onPress={() => zoomBy(1.4)} />
         <MapControl icon="remove" label="Zoom out" onPress={() => zoomBy(1 / 1.4)} />
         <MapControl icon="scan-outline" label="Reset map view" onPress={resetViewport} />
-        <MapControl
-          icon="mountain-outline"
-          label={showPeaks ? 'Hide peak heights' : 'Show peak heights'}
-          active={showPeaks}
-          onPress={() => setShowPeaks((value) => !value)}
-        />
-        <MapControl
-          icon="grid-outline"
-          label={showGrid ? 'Hide Maidenhead grid' : 'Show Maidenhead grid'}
-          active={showGrid}
-          onPress={() => setShowGrid((value) => !value)}
-        />
-      </View>
-
-      <View style={styles.compass} pointerEvents="none">
-        <ThemedText type="label" themeColor="mapLabel">
-          N
-        </ThemedText>
-        <Icon name="arrow-up" size={11} color={theme.mapLabel} />
       </View>
 
       <View style={styles.legend} pointerEvents="none">
@@ -978,16 +846,6 @@ export function RadioMap({
               Repeaters
             </ThemedText>
           </View>
-          {showPeaks ? (
-            <View style={styles.legendItem}>
-              <ThemedText type="caption" themeColor="mapLabel">
-                ▲
-              </ThemedText>
-              <ThemedText type="caption" themeColor="mapLabel">
-                Peaks
-              </ThemedText>
-            </View>
-          ) : null}
         </View>
         <View style={styles.terrainLegend}>
           <View style={styles.terrainRamp}>
@@ -1010,24 +868,14 @@ export function RadioMap({
   );
 }
 
-function peakKey(peak: { name: string; latitude: number; longitude: number }): string {
-  return `${peak.name}-${peak.latitude}-${peak.longitude}`;
-}
-
-function formatElevation(metres: number): string {
-  return String(metres).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
 function MapControl({
   icon,
   label,
   onPress,
-  active = false,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
-  active?: boolean;
 }) {
   const theme = useTheme();
 
@@ -1035,16 +883,14 @@ function MapControl({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      hitSlop={4}
       onPress={onPress}
       style={({ pressed }) => [
         styles.controlButton,
-        {
-          backgroundColor: active ? theme.brandMuted : theme.card,
-          borderColor: active ? theme.brand : theme.border,
-        },
+        { backgroundColor: theme.card, borderColor: theme.border },
         pressed && styles.controlPressed,
       ]}>
-      <Icon name={icon} size={19} color={active ? theme.brand : theme.text} />
+      <Icon name={icon} size={23} color={theme.text} />
     </Pressable>
   );
 }
@@ -1083,30 +929,6 @@ const styles = StyleSheet.create({
   markerPressed: {
     opacity: 0.7,
   },
-  peak: {
-    position: 'absolute',
-    width: 170,
-    marginLeft: -85,
-    marginTop: -8,
-    alignItems: 'center',
-  },
-  peakGlyph: {
-    fontSize: 11,
-    lineHeight: 13,
-  },
-  peakLabel: {
-    marginTop: 1,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: Radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    maxWidth: 170,
-  },
-  peakText: {
-    fontSize: 9,
-    lineHeight: 12,
-    fontWeight: '700',
-  },
   clusterLabelAbove: {
     position: 'absolute',
     left: 0,
@@ -1114,32 +936,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   markerLabel: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: Radius.sm,
     borderWidth: StyleSheet.hairlineWidth,
   },
   markerLabelText: {
-    fontSize: 9,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
   repeaterMarkerWrap: {
-    width: 22,
-    height: 22,
+    width: 26,
+    height: 26,
   },
   repeaterMarker: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: 26,
+    height: 26,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
   repeaterLetter: {
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
   },
   liveDot: {
@@ -1158,8 +979,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   controlButton: {
-    width: 36,
-    height: 36,
+    width: 46,
+    height: 46,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
@@ -1167,15 +988,6 @@ const styles = StyleSheet.create({
   },
   controlPressed: {
     opacity: 0.7,
-  },
-  compass: {
-    position: 'absolute',
-    left: Spacing.two,
-    top: Spacing.two,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    opacity: 0.8,
   },
   legend: {
     position: 'absolute',

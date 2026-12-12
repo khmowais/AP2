@@ -52,7 +52,7 @@ export function InfoBanner({
           borderLeftColor: theme[FOREGROUND[tone]],
         },
       ]}>
-      <Icon name={icon} size={17} color={theme[FOREGROUND[tone]]} />
+      <Icon name={icon} size={20} color={theme[FOREGROUND[tone]]} />
       <View style={styles.text}>
         <ThemedText type="smallBold" themeColor={FOREGROUND[tone]}>
           {title}

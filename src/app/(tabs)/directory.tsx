@@ -1,17 +1,19 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+import { DirectoryFilters } from '@/components/directory/directory-filters';
 import { NearbyExplorer } from '@/components/directory/nearby-explorer';
 import { OperatorRow } from '@/components/directory/operator-row';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Header } from '@/components/ui/header';
+import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { SearchField } from '@/components/ui/search-field';
 import { Spacing } from '@/constants/theme';
-import { availableBands, formatBandLabel } from '@/domain/capabilities';
+import { availableBands } from '@/domain/capabilities';
 import { searchOperators } from '@/domain/search';
 import type { Band, Operator } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
@@ -30,6 +32,7 @@ export default function DirectoryScreen() {
   const [mode, setMode] = useState<DirectoryMode>('all');
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
   const [bandFilter, setBandFilter] = useState<BandFilter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const bands = useMemo(() => availableBands(operators), [operators]);
 
@@ -100,11 +103,12 @@ export default function DirectoryScreen() {
 
   const contactableCount = filtered.filter((operator) => operator.phone).length;
   const filtersActive = query.length > 0 || regionFilter !== 'all' || bandFilter !== 'all';
+  const activeFilterCount =
+    (regionFilter === 'all' ? 0 : 1) + (bandFilter === 'all' ? 0 : 1);
 
   return (
     <Screen style={styles.screen}>
       <Header
-        eyebrow="Directory"
         title="Callsigns"
         subtitle={`${operators.length} operators · ${contactableCount} contactable${
           filtersActive ? ` · ${filtered.length} shown` : ''
@@ -136,54 +140,45 @@ export default function DirectoryScreen() {
         />
       </View>
 
-      {bands.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-          style={styles.filterScroll}>
-          <Chip
-            label="All bands"
-            selected={bandFilter === 'all'}
-            variant="quiet"
-            onPress={() => setBandFilter('all')}
+      <View style={styles.filterBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}
+          accessibilityHint="Choose a band or region"
+          onPress={() => setFilterOpen(true)}
+          style={({ pressed }) => [
+            styles.filterButton,
+            {
+              backgroundColor: activeFilterCount ? theme.brandMuted : theme.backgroundElement,
+              borderColor: activeFilterCount ? theme.brand : theme.border,
+            },
+            pressed && styles.pressed,
+          ]}>
+          <Icon
+            name="options-outline"
+            size={19}
+            color={activeFilterCount ? theme.brand : theme.text}
           />
-          {bands.map((band) => (
-            <Chip
-              key={band}
-              label={formatBandLabel(band)}
-              count={bandCounts.get(band) ?? 0}
-              selected={bandFilter === band}
-              variant="quiet"
-              onPress={() => setBandFilter(band)}
-            />
-          ))}
-        </ScrollView>
-      ) : null}
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={styles.filterScroll}>
-        <Chip
-          label="All regions"
-          count={operators.length}
-          selected={regionFilter === 'all'}
-          variant="quiet"
-          onPress={() => setRegionFilter('all')}
-        />
-        {regionOptions.map((region) => (
-          <Chip
-            key={region.key}
-            label={region.label}
-            count={region.count}
-            selected={regionFilter === region.key}
-            variant="quiet"
-            onPress={() => setRegionFilter(region.key)}
-          />
-        ))}
-      </ScrollView>
+          <ThemedText type="smallBold" themeColor={activeFilterCount ? 'brand' : 'text'}>
+            Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}
+          </ThemedText>
+        </Pressable>
+        <ThemedText type="caption" themeColor="textSecondary">
+          {filtered.length} result{filtered.length === 1 ? '' : 's'}
+        </ThemedText>
+        {filtersActive ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear all filters"
+            hitSlop={10}
+            onPress={clearFilters}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <ThemedText type="smallBold" themeColor="brand">
+              Clear
+            </ThemedText>
+          </Pressable>
+        ) : null}
+      </View>
 
       {mode === 'nearby' ? (
         <NearbyExplorer
@@ -205,22 +200,14 @@ export default function DirectoryScreen() {
           ItemSeparatorComponent={() => (
             <View style={[styles.separator, { backgroundColor: theme.border }]} />
           )}
-          ListHeaderComponent={
-            <View style={styles.listHeader}>
-              <ThemedText type="caption" themeColor="textSecondary">
-                {filtered.length} result{filtered.length === 1 ? '' : 's'}
-                {query ? ` for “${query.trim()}”` : ''}
-              </ThemedText>
-            </View>
-          }
           ListEmptyComponent={
             operators.length === 0 ? (
               <EmptyState
                 icon="database-outline"
                 title="No directory loaded"
-                message="Import a CSV from phone storage, or configure the private remote source."
-                actionLabel="Open data settings"
-                onAction={() => router.push('/data')}
+                message="Import the directory file in Settings."
+                actionLabel="Open Settings"
+                onAction={() => router.push('/settings')}
               />
             ) : (
               <EmptyState
@@ -240,6 +227,20 @@ export default function DirectoryScreen() {
           windowSize={7}
         />
       )}
+
+      <DirectoryFilters
+        visible={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        resultCount={filtered.length}
+        bands={bands}
+        bandCounts={bandCounts}
+        bandFilter={bandFilter}
+        onBandChange={setBandFilter}
+        regions={regionOptions}
+        regionFilter={regionFilter}
+        onRegionChange={(value) => setRegionFilter(value as RegionFilter)}
+        onClear={clearFilters}
+      />
     </Screen>
   );
 }
@@ -256,17 +257,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.one,
   },
-  filterScroll: {
-    flexGrow: 0,
-    flexShrink: 0,
-    height: 38,
-  },
-  filterRow: {
+  filterBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.one,
+    paddingVertical: Spacing.two,
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 46,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   listHeader: {
     paddingHorizontal: Spacing.three,

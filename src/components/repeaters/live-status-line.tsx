@@ -10,18 +10,11 @@ import { useTheme } from '@/hooks/use-theme';
 /** Compact live-status line for list screens; the detail screen keeps the full explanation. */
 export function LiveStatusLine() {
   const activity = useActivity();
-  const now = useNow();
+  const now = useNow(30_000, activity.isConfigured);
   const theme = useTheme();
 
   if (activity.status === 'not-configured') {
-    return (
-      <View style={styles.line}>
-        <Icon name="radio-outline" size={15} color={theme.textSecondary} />
-        <ThemedText type="caption" themeColor="textSecondary" style={styles.text}>
-          Live activity not connected. Static repeater data remains available offline.
-        </ThemedText>
-      </View>
-    );
+    return null;
   }
 
   if (activity.status === 'loading') {

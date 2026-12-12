@@ -3,7 +3,6 @@ import {
   KeyboardAvoidingView,
   Linking,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { selectApkUrl, summarizeNotes } from '@/domain/app-update';
 import { RemoteConfigError } from '@/domain/remote-config';
 import type { ImportSummary } from '@/services/csv-import';
+import { useConnectivity } from '@/hooks/use-connectivity';
 import { useTheme } from '@/hooks/use-theme';
 import { useDirectory } from '@/providers/directory-provider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,11 +49,12 @@ function summaryLine(summary: ImportSummary): string {
   return parts.join(' · ');
 }
 
-export default function DataScreen() {
+export default function SettingsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const directory = useDirectory();
   const updates = useUpdates();
+  const connectivity = useConnectivity();
 
   const [configOpen, setConfigOpen] = useState(false);
   const [mode, setMode] = useState<ConfigMode>('link');
@@ -78,7 +79,7 @@ export default function DataScreen() {
       await directory.applyConfigLink(link);
       setLink('');
       closeConfig();
-      setNotice('Remote source saved. Tap Update data.');
+      setNotice('Private source saved. Tap “Update directory” to download.');
     } catch (error) {
       setConfigError(
         error instanceof RemoteConfigError
@@ -94,13 +95,13 @@ export default function DataScreen() {
       await directory.saveManualConfig({
         endpoint,
         token,
-        label: label.trim() || 'Remote data source',
+        label: label.trim() || 'Private data source',
       });
       setEndpoint('');
       setToken('');
       setLabel('');
       closeConfig();
-      setNotice('Remote source saved. Tap Update data.');
+      setNotice('Private source saved. Tap “Update directory” to download.');
     } catch (error) {
       setConfigError(
         error instanceof RemoteConfigError
@@ -134,44 +135,26 @@ export default function DataScreen() {
     await directory.clearRemoteConfig();
     setConfirmClear(false);
     closeConfig();
-    setNotice('Remote source removed.');
+    setNotice('Private source removed.');
   };
 
   const lastSummary = directory.lastSummary;
   const remote = directory.remote;
   const hasUpdate = updates.status === 'available' && updates.release;
+  const offline = connectivity.isOffline;
+  const updateUnavailable = offline || updates.status === 'checking';
 
   return (
     <Screen scroll contentContainerStyle={styles.content}>
-      <Header
-        eyebrow="Settings"
-        title="Data"
-        subtitle={
-          directory.hasData
-            ? `${directory.operators.length} operators · ${directory.repeaters.length} repeaters`
-            : 'No directory loaded'
-        }
-        action={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="About and credits"
-            hitSlop={8}
-            onPress={() => router.push('/about')}
-            style={({ pressed }) => pressed && styles.pressed}>
-            <ThemedText type="caption" themeColor="brand">
-              About
-            </ThemedText>
-          </Pressable>
-        }
-      />
+      <Header title="Settings" subtitle="Directory, offline map and app updates" />
 
       {!directory.hasData ? (
         <View style={styles.section}>
           <InfoBanner
             tone="brand"
             icon="download-outline"
-            title="Import or connect a data source"
-            message="CSV from phone storage or the private remote source."
+            title="No directory loaded yet"
+            message="Import the CSV file, or use your private data source. The map already works offline."
           />
         </View>
       ) : null}
@@ -181,7 +164,7 @@ export default function DataScreen() {
           <InfoBanner
             tone="danger"
             icon="alert-circle-outline"
-            title="Something failed"
+            title="Could not update the directory"
             message={actionError ?? directory.syncError ?? 'Unknown error'}
           />
         </View>
@@ -194,42 +177,80 @@ export default function DataScreen() {
       ) : null}
 
       <View style={styles.section}>
-        <View style={styles.actions}>
+        <SectionTitle title="Directory data" />
+        <Card style={styles.card}>
+          <View style={styles.row}>
+            <View style={[styles.iconPlate, { backgroundColor: theme.backgroundElement }]}>
+              <Icon name="people-outline" size={22} color={theme.brand} />
+            </View>
+            <View style={styles.flex}>
+              <ThemedText type="smallBold">
+                {directory.hasData
+                  ? `${directory.operators.length} callsign${
+                      directory.operators.length === 1 ? '' : 's'
+                    } · ${directory.repeaters.length} repeater${
+                      directory.repeaters.length === 1 ? '' : 's'
+                    }`
+                  : 'No callsigns on this phone'}
+              </ThemedText>
+              <ThemedText type="caption" themeColor="textSecondary">
+                Last updated {formatDateTime(lastSummary?.importedAt ?? directory.lastSyncedAt)}
+              </ThemedText>
+            </View>
+          </View>
+
+          {offline ? (
+            <ThemedText type="caption" themeColor="warning">
+              You are offline. Saved directory data still works.
+            </ThemedText>
+          ) : null}
+
           <Button
-            label={directory.isImporting ? 'Importing…' : 'Import CSV'}
+            label={
+              directory.isSyncing
+                ? 'Updating directory…'
+                : remote
+                  ? 'Update directory'
+                  : 'Set up private source'
+            }
+            icon="download-outline"
+            loading={directory.isSyncing}
+            disabled={
+              directory.isSyncing ||
+              (remote ? offline || !directory.canDownloadRemote : false)
+            }
+            onPress={() => {
+              if (remote) {
+                void updateRemote();
+              } else {
+                setConfigError(null);
+                setConfigOpen(true);
+              }
+            }}
+          />
+
+          <Button
+            label={directory.isImporting ? 'Importing CSV…' : 'Import a CSV file'}
             icon="upload-outline"
             variant="secondary"
             loading={directory.isImporting}
             onPress={() => {
               void importFile();
             }}
-            style={styles.action}
           />
-          <Button
-            label={directory.isSyncing ? 'Updating…' : 'Update data'}
-            icon="download-outline"
-            loading={directory.isSyncing}
-            disabled={!directory.canDownloadRemote}
-            onPress={() => {
-              void updateRemote();
-            }}
-            style={styles.action}
-          />
-        </View>
 
-        <Card style={styles.remoteCard}>
-          <View style={styles.row}>
+          <View style={[styles.remoteRow, { borderTopColor: theme.border }]}>
             <Icon
               name={remote ? 'cloud-done-outline' : 'cloud-offline-outline'}
-              size={17}
+              size={20}
               color={remote ? theme.success : theme.textSecondary}
             />
             <View style={styles.flex}>
               <ThemedText type="smallBold" numberOfLines={1}>
-                {remote?.label ?? 'No remote source'}
+                {remote ? 'Private source connected' : 'No private source'}
               </ThemedText>
               <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-                {remote ? remote.host : 'Apply the private configuration link'}
+                {remote ? remote.label : 'Optional; a CSV file works without it'}
               </ThemedText>
             </View>
             <Button
@@ -242,46 +263,59 @@ export default function DataScreen() {
               style={styles.smallButton}
             />
           </View>
-          {remote ? (
+
+          {lastSummary ? (
             <ThemedText type="caption" themeColor="textSecondary">
-              Token {remote.tokenMasked ?? 'missing'} · {remote.tokenStorage === 'keystore'
-                ? 'Keystore'
-                : 'stored'}
+              Last import: {summaryLine(lastSummary)} · {formatDateTime(lastSummary.importedAt)}
+              {lastSummary.issues.length > 0
+                ? ` · ${lastSummary.issues.length} row${
+                    lastSummary.issues.length === 1 ? '' : 's'
+                  } skipped`
+                : ''}
             </ThemedText>
           ) : null}
         </Card>
-
-        {lastSummary ? (
-          <Card style={styles.summaryCard}>
-            <View style={styles.row}>
-              <Badge label={lastSummary.kind === 'remote' ? 'Remote' : 'Phone'} tone="neutral" />
-              <ThemedText type="caption" themeColor="textSecondary" style={styles.flex}>
-                {summaryLine(lastSummary)} · {formatDateTime(lastSummary.importedAt)}
-              </ThemedText>
-            </View>
-            {lastSummary.issues.length > 0 ? (
-              <ThemedText type="caption" themeColor="warning" numberOfLines={2}>
-                {lastSummary.issues.length} row
-                {lastSummary.issues.length === 1 ? '' : 's'} skipped · line{' '}
-                {lastSummary.issues[0].line}: {lastSummary.issues[0].message}
-              </ThemedText>
-            ) : null}
-          </Card>
-        ) : null}
       </View>
 
       <View style={styles.section}>
-        <SectionTitle title="Updates" />
-        <Card style={styles.stack}>
+        <SectionTitle title="Offline map" />
+        <Card style={styles.card}>
           <View style={styles.row}>
-            <ThemedText type="caption" themeColor="textSecondary" style={styles.flex}>
-              Version {updates.installed.version}
-              {updates.installed.buildNumber ? ` · build ${updates.installed.buildNumber}` : ''}
-            </ThemedText>
+            <View style={[styles.iconPlate, { backgroundColor: theme.successMuted }]}>
+              <Icon name="map-outline" size={22} color={theme.success} />
+            </View>
+            <View style={styles.flex}>
+              <ThemedText type="smallBold">Terrain map is on this phone</ThemedText>
+              <ThemedText type="caption" themeColor="textSecondary">
+                No internet needed. Pan, zoom and contours work in the field.
+              </ThemedText>
+            </View>
+            <Badge label="Offline ready" tone="success" />
+          </View>
+          <ThemedText type="caption" themeColor="textSecondary">
+            The country overview and detailed Pakistan terrain are included. Everything stays on
+            this phone.
+          </ThemedText>
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <SectionTitle title="App updates" />
+        <Card style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <ThemedText type="smallBold">Version {appInfo.version}</ThemedText>
+              <ThemedText type="caption" themeColor="textSecondary">
+                {updates.lastCheckedAt
+                  ? `Last checked ${formatDateTime(updates.lastCheckedAt)}`
+                  : 'Not checked yet'}
+              </ThemedText>
+            </View>
             <Button
-              label={updates.status === 'checking' ? 'Checking…' : 'Check'}
-              variant="ghost"
+              label={updates.status === 'checking' ? 'Checking…' : 'Check now'}
+              variant="secondary"
               loading={updates.status === 'checking'}
+              disabled={updateUnavailable}
               onPress={() => {
                 void updates.checkNow();
               }}
@@ -289,18 +323,24 @@ export default function DataScreen() {
             />
           </View>
 
+          {offline ? (
+            <ThemedText type="caption" themeColor="textSecondary">
+              Connect to the internet to check for app updates.
+            </ThemedText>
+          ) : null}
+
           {hasUpdate && updates.release ? (
             <>
               <ThemedText type="smallBold">
-                Version {updates.release.version} available
+                Version {updates.release.version} is available
               </ThemedText>
               {updates.release.notes ? (
-                <ThemedText type="caption" themeColor="textSecondary" numberOfLines={2}>
-                  {summarizeNotes(updates.release.notes, 160)}
+                <ThemedText type="caption" themeColor="textSecondary" numberOfLines={3}>
+                  {summarizeNotes(updates.release.notes, 220)}
                 </ThemedText>
               ) : null}
               <Button
-                label="Download APK"
+                label="Download update"
                 icon="download-outline"
                 onPress={() => {
                   const release = updates.release;
@@ -313,44 +353,35 @@ export default function DataScreen() {
             </>
           ) : updates.status === 'error' ? (
             <ThemedText type="caption" themeColor="danger">
-              {updates.error ?? 'Update check failed.'}
+              {updates.error ?? 'The update check failed.'}
             </ThemedText>
           ) : updates.status === 'up-to-date' ? (
-            <ThemedText type="caption" themeColor="textSecondary">
-              Up to date · checked {formatDateTime(updates.lastCheckedAt)}
+            <ThemedText type="caption" themeColor="success">
+              You are on the latest version.
             </ThemedText>
-          ) : (
-            <ThemedText type="caption" themeColor="textSecondary">
-              Checked once a day when the app opens.
-            </ThemedText>
-          )}
-        </Card>
-      </View>
+          ) : null}
 
-      <View style={styles.section}>
-        <SectionTitle title="This device" />
-        <Card style={styles.stack}>
-          <DetailRow label="Operators" value={String(directory.operators.length)} mono />
-          <DetailRow label="Repeaters" value={String(directory.repeaters.length)} mono />
-          <DetailRow label="Dataset" value={directory.hasData ? directory.dataset.version : 'empty'} />
-          <DetailRow label="Last sync" value={formatDateTime(directory.lastSyncedAt)} />
-          <DetailRow label="App" value={appInfo.version} />
+          <ThemedText type="caption" themeColor="textSecondary">
+            Updates are checked only when you tap the button.
+          </ThemedText>
         </Card>
       </View>
 
       <View style={styles.section}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="About and credits"
+          accessibilityLabel="About, credits and privacy"
           onPress={() => router.push('/about')}
-          style={({ pressed }) => [styles.aboutRow, pressed && styles.pressed]}>
-          <Icon name="information-circle-outline" size={17} color={theme.textSecondary} />
+          style={({ pressed }) => [
+            styles.aboutRow,
+            { borderColor: theme.border },
+            pressed && styles.pressed,
+          ]}>
+          <Icon name="information-circle-outline" size={20} color={theme.textSecondary} />
           <ThemedText type="small" style={styles.flex}>
             About, credits & privacy
           </ThemedText>
-          <ThemedText type="default" themeColor="textSecondary">
-            ›
-          </ThemedText>
+          <Icon name="open-outline" size={18} color={theme.textSecondary} />
         </Pressable>
       </View>
 
@@ -360,12 +391,10 @@ export default function DataScreen() {
         transparent
         onRequestClose={closeConfig}
         accessibilityViewIsModal>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalRoot}>
+        <KeyboardAvoidingView behavior="height" style={styles.modalRoot}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close remote source settings"
+            accessibilityLabel="Close private source settings"
             onPress={closeConfig}
             style={styles.backdrop}
           />
@@ -379,13 +408,13 @@ export default function DataScreen() {
               },
             ]}>
             <View style={styles.sheetHeader}>
-              <ThemedText type="subheading">Remote source</ThemedText>
+              <ThemedText type="subheading">Private data source</ThemedText>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Close remote source settings"
-                hitSlop={10}
+                accessibilityLabel="Close private source settings"
+                hitSlop={12}
                 onPress={closeConfig}>
-                <Icon name="close" size={19} color={theme.textSecondary} />
+                <Icon name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
 
@@ -393,6 +422,10 @@ export default function DataScreen() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.sheetContent}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Paste the configuration link from PARS, or enter the endpoint and token manually.
+              </ThemedText>
+
               <View style={styles.segment}>
                 <Button
                   label="Paste link"
@@ -421,14 +454,14 @@ export default function DataScreen() {
                     label="Token"
                     value={token}
                     onChangeText={setToken}
-                    placeholder="Shared Worker secret"
+                    placeholder="Shared access token"
                     secureTextEntry
                   />
                   <Field
                     label="Label"
                     value={label}
                     onChangeText={setLabel}
-                    placeholder="AP2 Directory"
+                    placeholder="Private data source"
                   />
                 </>
               ) : (
@@ -450,7 +483,7 @@ export default function DataScreen() {
 
             <View style={styles.sheetFooter}>
               <Button
-                label="Save"
+                label="Save private source"
                 onPress={() => {
                   void (mode === 'link' ? applyLink() : applyManual());
                 }}
@@ -458,7 +491,7 @@ export default function DataScreen() {
               />
               {remote ? (
                 <Button
-                  label={confirmClear ? 'Confirm remove' : 'Remove remote source'}
+                  label={confirmClear ? 'Confirm remove' : 'Remove private source'}
                   variant="ghost"
                   onPress={() => {
                     if (confirmClear) {
@@ -474,19 +507,6 @@ export default function DataScreen() {
         </KeyboardAvoidingView>
       </Modal>
     </Screen>
-  );
-}
-
-function DetailRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <View style={styles.row}>
-      <ThemedText type="caption" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText type={mono ? 'code' : 'small'} style={styles.value} numberOfLines={1}>
-        {value}
-      </ThemedText>
-    </View>
   );
 }
 
@@ -540,52 +560,47 @@ function Field({
 
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: Spacing.five,
+    paddingBottom: 96,
   },
   section: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
   },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  action: {
-    flexGrow: 1,
-    flexBasis: 140,
-  },
-  remoteCard: {
-    gap: Spacing.one,
+  card: {
+    gap: Spacing.three,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
   flex: {
     flex: 1,
   },
+  iconPlate: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  remoteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   smallButton: {
-    minHeight: 34,
-    paddingHorizontal: Spacing.two,
-  },
-  summaryCard: {
-    gap: Spacing.one,
-  },
-  stack: {
-    gap: Spacing.one,
-  },
-  value: {
-    flex: 1,
-    textAlign: 'right',
+    minHeight: 44,
   },
   aboutRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingVertical: Spacing.three,
+    minHeight: 56,
+    paddingHorizontal: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -602,7 +617,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(0,0,0,0.36)',
+    backgroundColor: 'rgba(0,0,0,0.38)',
   },
   sheet: {
     width: '100%',
@@ -623,7 +638,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   sheetContent: {
-    gap: Spacing.two,
+    gap: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
   },
@@ -635,21 +650,21 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   input: {
-    minHeight: 42,
+    minHeight: 50,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    fontSize: 14,
+    fontSize: 16,
   },
   inputMultiline: {
-    minHeight: 62,
+    minHeight: 76,
     textAlignVertical: 'top',
   },
   sheetFooter: {
-    gap: Spacing.one,
+    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
+    paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(127,127,127,0.2)',
   },

@@ -109,7 +109,7 @@ export default function ConfigureScreen() {
         ) : null}
 
         <Card style={styles.stack}>
-          <Button label="Open data settings" icon="database-outline" onPress={() => router.replace('/data')} />
+          <Button label="Open Settings" icon="options-outline" onPress={() => router.replace('/settings')} />
           {status === 'applied' ? (
             <Button
               label="Download / update data"

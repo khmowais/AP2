@@ -9,9 +9,13 @@ lines so the map can render a real topographic base at any zoom.
 Outputs (committed):
     assets/terrain/pakistan-terrain.jpg
     assets/terrain/pakistan-contours.json
+    assets/terrain/pakistan-detail-terrain.jpg
+    assets/terrain/pakistan-detail-contours.json
 
 Usage:
     python3 scripts/map/generate-terrain.py
+    python3 scripts/map/generate-terrain.py \
+        --bounds 58,80,21,40 --width 3200 --prefix pakistan-detail
     python3 scripts/map/generate-terrain.py --preview /tmp/terrain-preview.jpg
 
 Requires: numpy, Pillow, matplotlib. Tile downloads are cached in
@@ -46,12 +50,11 @@ TILE_SIZE = 256
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 TILE_ZOOM = 8
 OUTPUT_WIDTH = 2400
-CONTOUR_WIDTH = 2400
 CONTOUR_INTERVAL_M = 250
 
 # Wider than Pakistan so the initial portrait view, which fits the national
 # bounding box with margins, is still covered by terrain.
-BOUNDS = {
+DEFAULT_BOUNDS = {
     "minLongitude": 56.0,
     "maxLongitude": 82.0,
     "minLatitude": 13.0,
@@ -441,17 +444,34 @@ def choose_labels(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--width", type=int, default=OUTPUT_WIDTH)
+    parser.add_argument("--contour-width", type=int, default=None)
     parser.add_argument("--zoom", type=int, default=TILE_ZOOM)
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--preview", type=Path, default=None)
+    parser.add_argument(
+        "--bounds",
+        default=",".join(str(value) for value in DEFAULT_BOUNDS.values()),
+        help="minLon,maxLon,minLat,maxLat",
+    )
+    parser.add_argument("--prefix", default="pakistan")
     args = parser.parse_args()
 
+    try:
+        min_lon, max_lon, min_lat, max_lat = [float(value) for value in args.bounds.split(",")]
+    except ValueError as error:
+        parser.error(f"--bounds must be minLon,maxLon,minLat,maxLat: {error}")
+    bounds = {
+        "minLongitude": min_lon,
+        "maxLongitude": max_lon,
+        "minLatitude": min_lat,
+        "maxLatitude": max_lat,
+    }
     crop = Crop(
-        lon_min=BOUNDS["minLongitude"],
-        lon_max=BOUNDS["maxLongitude"],
-        lat_min=BOUNDS["minLatitude"],
-        lat_max=BOUNDS["maxLatitude"],
+        lon_min=bounds["minLongitude"],
+        lon_max=bounds["maxLongitude"],
+        lat_min=bounds["minLatitude"],
+        lat_max=bounds["maxLatitude"],
     )
     args.cache.mkdir(parents=True, exist_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -459,26 +479,27 @@ def main() -> None:
     dem_source, source_x, source_y = load_dem(crop, args.zoom, args.cache)
 
     terrain_dem = sample_crop(dem_source, source_x, source_y, crop, args.width, args.zoom)
+    contour_width = args.contour_width or args.width
     print(f"Terrain grid {terrain_dem.shape[1]}x{terrain_dem.shape[0]}")
     image = render_terrain(terrain_dem, crop)
-    image_path = args.out / "pakistan-terrain.jpg"
+    image_path = args.out / f"{args.prefix}-terrain.jpg"
     image.save(image_path, quality=82, optimize=True, progressive=True)
     print(f"Wrote {image_path} ({image_path.stat().st_size / 1024 / 1024:.2f} MB)")
 
-    contour_dem = terrain_dem if args.width >= CONTOUR_WIDTH else sample_crop(
-        dem_source, source_x, source_y, crop, CONTOUR_WIDTH, args.zoom
+    contour_dem = terrain_dem if contour_width >= args.width else sample_crop(
+        dem_source, source_x, source_y, crop, contour_width, args.zoom
     )
-    paths, labels = extract_contours(contour_dem, CONTOUR_WIDTH, crop)
+    paths, labels = extract_contours(contour_dem, contour_width, crop)
     points = sum(path["points"] for path in paths)
     contours = {
-        "bounds": BOUNDS,
+        "bounds": bounds,
         "intervalM": CONTOUR_INTERVAL_M,
         "width": 10000,
         "height": round(10000 * contour_dem.shape[0] / contour_dem.shape[1]),
         "levels": paths,
         "labels": labels,
     }
-    contour_path = args.out / "pakistan-contours.json"
+    contour_path = args.out / f"{args.prefix}-contours.json"
     contour_path.write_text(json.dumps(contours, separators=(",", ":")) + "\n")
     print(
         f"Wrote {contour_path} ({contour_path.stat().st_size / 1024 / 1024:.2f} MB, "

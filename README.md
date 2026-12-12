@@ -1,6 +1,6 @@
 # AP2 Directory
 
-A Pakistan-wide amateur radio directory and offline-first map for Android, iOS and web.
+A Pakistan-wide amateur radio directory and offline-first terrain map for Android phones.
 
 The app **ships with no operator or repeater data**. Directories are imported at runtime from a
 single CSV file — either from phone storage or from a remote data source. Imported records are stored on the device and remain available offline.
@@ -15,14 +15,15 @@ single CSV file — either from phone storage or from a remote data source. Impo
 - **Remote import:** apply a private configuration link, then download the latest CSV over HTTPS
   with a bearer token. Updating the CSV in the private Cloudflare KV store is enough: users press **Download / update** when you
   tell them; the app never polls for data in the background.
-- **Update checks** — at most once a day on launch, the app reads the latest GitHub Release and
-  shows a dismissible "update available" card with the APK link.
-- **Secure token storage:** the shared token is stored with `expo-secure-store` (Android Keystore /
-  iOS Keychain), never in bundle or AsyncStorage.
+- **Manual update check** — Settings can read the latest GitHub Release on request. The app never
+  contacts GitHub automatically at launch.
+- **Secure token storage:** the shared token is stored with `expo-secure-store` (Android Keystore),
+  never in the bundle or AsyncStorage.
 - **Operator directory** — callsign-first lookup plus name, city, region and band search.
-- **Real offline terrain** — a bundled hillshaded elevation model with hypsometric tints and vector
-  contour lines (250–2000 m by zoom), plus city clusters, repeater pins, labelled peak heights and an
-  optional Maidenhead grid. No map tiles, API keys or network calls at runtime.
+- **Real offline terrain** — a bundled hillshaded elevation model with natural terrain colours and
+  vector contour lines (250–2000 m by zoom). A detailed Pakistan layer is mounted only at close
+  zoom, keeping one bitmap in memory. City clusters and repeater pins stay on top. No map tiles,
+  API keys or network calls at runtime.
 - **Local discovery** — use foreground location or pick a city, then find operators within
   25/50/100/250 km.
 - **Contact actions** — copy a number, open the dialler, or start a WhatsApp chat where the operator
@@ -37,11 +38,10 @@ Requirements: Node.js 20+ (tested with 22), npm, and the Expo tooling.
 
 ```bash
 npm install
-npx expo start          # Expo Go / development server
-npx expo start --web    # browser preview
+npx expo start           # development server
 ```
 
-The app starts empty. Open **Data** and either import a CSV or apply a configuration link. See
+The app starts empty. Open **Settings** and either import a CSV or set up the private source. See
 [docs/CSV-IMPORT.md](docs/CSV-IMPORT.md) for the file format.
 
 ### Useful commands
@@ -52,7 +52,10 @@ npm run lint            # Expo ESLint flat config
 npm test                # Vitest unit/integration tests
 npm run test:coverage   # coverage with thresholds
 npm run map:build       # regenerate bundled map geometry (downloads geoBoundaries)
-npm run map:terrain     # regenerate terrain raster + contours (downloads AWS elevation tiles)
+npm run map:terrain     # regenerate the overview terrain layer
+# detailed layer:
+python3 scripts/map/generate-terrain.py --bounds 58,80,21,40 --width 3200 \
+  --contour-width 2400 --prefix pakistan-detail
 npm run release:check   # public-release permission gate
 npm run verify          # typecheck + lint + tests
 ```
@@ -86,15 +89,15 @@ Full contract: [docs/CSV-IMPORT.md](docs/CSV-IMPORT.md).
 ## Architecture
 
 ```
-src/app        Expo Router screens (map, callsigns, repeaters, data/settings, details, configure)
+src/app        Expo Router screens (map, callsigns, repeaters, settings, details, configure)
 src/components UI primitives, map renderer, directory and repeater rows, contact actions
-src/providers  Directory state + remote-source state, contact sheet
+src/providers  Directory, contact, connectivity and optional activity state
 src/services   CSV parsing/import, file picking, remote fetch, storage, secure credentials
-src/domain     Pure types, search, distance, clustering, bands, phone, remote-config parsing
+src/domain     Pure types, search, distance, clustering, bands, phone, release parsing
 src/data       Compliance metadata, map geometry and contour data (no operator data)
 src/test       Synthetic fixture used only by tests
 scripts        Map/terrain/icon builders and the release gate
-assets/terrain Generated hillshade and contour assets
+assets/terrain Overview + detail hillshade and contour assets
 docs           CSV contract, live activity, architecture, privacy and release documentation
 ```
 
@@ -106,22 +109,23 @@ token rotation are documented in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 - Imported records are written to AsyncStorage and survive restarts.
 - A downloaded CSV is validated before it replaces or extends the local directory.
 - Corrupt saved data is ignored rather than crashing the app.
-- Live activity is optional; it degrades to explicit unavailable/stale states.
-- The map uses bundled terrain and geoBoundaries geometry; it never requests tiles.
+- Live activity is optional; when it is not configured no live-status banner or polling appears.
+- The map uses bundled overview/detail terrain and geoBoundaries geometry; it never requests tiles.
+- App updates are manual. With no network, the directory, map and contacts remain usable.
 
 ## Testing and quality
 
 - Vitest tests cover CSV parsing, import/merge rules, error handling, remote-link parsing,
-  schema validation, search, distance, bands, phone normalisation, map projection and terrain data.
+  schema validation, search, distance, bands, phone normalisation, map projection and terrain layers.
 - Coverage thresholds: 90% statements/lines/functions, 85% branches.
 - TypeScript strict mode and Expo ESLint pass.
 - All network payloads are validated before they reach app state or storage.
 
 ## Android release
 
-- Package: `org.ap2directory.app`; release builds are split per ABI (`arm64-v8a`, `armeabi-v7a`),
-  with R8, resource shrinking and bundle compression. Each APK is roughly 15 MB and installs to
-  about 35 MB; the in-app updater picks the APK matching the phone.
+- Package: `org.ap2directory.app`; Android-only release builds are split per ABI (`arm64-v8a`,
+  `armeabi-v7a`), with R8, resource shrinking and bundle compression. Each APK is roughly 17 MB and
+  installs to about 38 MB; the in-app updater picks the APK matching the phone.
 - No private data or credentials are bundled. Verify with `npm run release:check` and by inspecting
   the exported bundle.
 - CSV import uses the Storage Access Framework, so the app does not request storage permissions.
@@ -154,7 +158,6 @@ repository. `src/test/fixtures/dataset.json` is synthetic and used only by tests
   other public sources). Hillshade and contours are generated locally; see
   [docs/TERRAIN.md](docs/TERRAIN.md).
 - Map boundaries: geoBoundaries PAK ADM0/ADM1, ODbL 1.0. Simplified and not authoritative.
-- City gazetteer used by earlier builds: © OpenStreetMap contributors, ODbL 1.0.
 - Icons: generated for this project; no PARS trademark is used.
 
 This is an independent community project, not an official PARS application.

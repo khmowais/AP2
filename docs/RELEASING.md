@@ -77,7 +77,7 @@ key, so it needs no secrets.
 - The app checks `https://api.github.com/repos/khmowais/AP2/releases/latest` at most **once per
   day**, on launch, and only when the previous check is older than 24 hours.
 - If the release is newer than the installed build, the Map screen shows an "Update available" card
-  and the Data screen shows the release notes with **Download APK** and **Release page** buttons.
+  and the Settings screen shows the release notes with a **Download update** button.
 - No push notifications, no background service, no identifiers. The user opens the APK to install;
   imported directory data is kept.
 - Users can also tap **Check for updates** in Data → App updates.
@@ -94,7 +94,7 @@ private, the client would need a token, which is out of scope.
   The workflows initialise Git with SHA-256 and fetch the branch/PR ref directly.
 - The production workflow skips the APK build with a notice until the signing secrets exist, so a
   merge to `main` before setup does not publish a wrongly signed build.
-- CI also fails if a directory dataset ever reappears in the exported web bundle.
+- CI also fails if a directory dataset ever reappears in the exported Android bundle.
 
 ## Staging builds
 
@@ -103,8 +103,8 @@ private, the client would need a token, which is out of scope.
 - This is a minified **release build** signed with the debug key, so it runs standalone (no Metro).
   Uninstall the previous staging build (or the production build) before installing it.
 - Both staging and production publish one APK per ABI: `arm64-v8a` and `armeabi-v7a`. R8, resource
-  shrinking, bundle compression and ABI splits keep each download near 15 MB and the installed app
-  near 35 MB. The app selects the matching APK with `react-native-device-info`.
+  shrinking, bundle compression and ABI splits keep each download near 16 MB and the installed app
+  near 37 MB. The app selects the matching APK with `react-native-device-info`.
 - Installed size will always be larger than the download because Android extracts native libraries;
   split APKs avoid carrying the other architecture.
 - Never enable "latest" for it; pre-releases are excluded by the app's update check.
@@ -115,7 +115,7 @@ The app **does not sync data automatically**. Data updates are a deliberate acti
 
 1. Update the CSV and replace the KV value (or hand the CSV to users).
 2. Tell users to open **Data → Download / update data** (or import the file).
-3. The last successful sync date and import summary are shown on the Data screen.
+3. The last successful sync date and import summary are shown on the Settings screen.
 
 No background polling, no periodic requests to the data source.
 

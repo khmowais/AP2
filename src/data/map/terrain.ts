@@ -1,21 +1,19 @@
-import contours from '../../../assets/terrain/pakistan-contours.json';
+import overviewContours from '../../../assets/terrain/pakistan-contours.json';
+import detailContours from '../../../assets/terrain/pakistan-detail-contours.json';
 
 /**
  * Terrain is generated offline by scripts/map/generate-terrain.py from public
- * Terrarium elevation tiles. The image and contours share one Web Mercator
- * bounding box, so both can be drawn with the same projection as the map.
+ * Terrarium elevation tiles. Each layer pairs one Web Mercator raster with a
+ * contour file that covers exactly the same bounds, so both are drawn with the
+ * map's projection and can never drift apart visually.
  */
-export const TERRAIN_BOUNDS = {
-  minLongitude: 56,
-  maxLongitude: 82,
-  minLatitude: 13,
-  maxLatitude: 43,
-} as const;
 
-export const TERRAIN_ATTRIBUTION =
-  'Terrain: Mapzen / Tilezen · AWS Open Data';
-
-export const TERRAIN_CONTOUR_INTERVAL_M = 250;
+export type TerrainBounds = {
+  minLongitude: number;
+  maxLongitude: number;
+  minLatitude: number;
+  maxLatitude: number;
+};
 
 export type TerrainContourLevel = {
   /** Elevation in metres. */
@@ -26,6 +24,7 @@ export type TerrainContourLevel = {
   index: boolean;
   /** SVG path in the normalized contour coordinate space. */
   d: string;
+  points: number;
 };
 
 export type TerrainContourLabel = {
@@ -35,8 +34,8 @@ export type TerrainContourLabel = {
   m: number;
 };
 
-type TerrainContours = {
-  bounds: typeof TERRAIN_BOUNDS;
+export type TerrainContours = {
+  bounds: TerrainBounds;
   intervalM: number;
   width: number;
   height: number;
@@ -44,7 +43,59 @@ type TerrainContours = {
   labels: TerrainContourLabel[];
 };
 
-export const TERRAIN_CONTOURS = contours as TerrainContours;
+export type TerrainLayerId = 'overview' | 'detail';
+
+export type TerrainLayer = {
+  id: TerrainLayerId;
+  label: string;
+  bounds: TerrainBounds;
+  contours: TerrainContours;
+};
+
+export const TERRAIN_OVERVIEW: TerrainLayer = {
+  id: 'overview',
+  label: 'Pakistan and surrounding region',
+  bounds: (overviewContours as TerrainContours).bounds,
+  contours: overviewContours as TerrainContours,
+};
+
+export const TERRAIN_DETAIL: TerrainLayer = {
+  id: 'detail',
+  label: 'Pakistan detail',
+  bounds: (detailContours as TerrainContours).bounds,
+  contours: detailContours as TerrainContours,
+};
+
+export const TERRAIN_LAYERS = [TERRAIN_OVERVIEW, TERRAIN_DETAIL] as const;
+
+/** The detailed raster takes over once the viewport is small enough to need it. */
+export const TERRAIN_DETAIL_MIN_SCALE = 3;
+
+/** Backwards-compatible aliases used by tests and settings summaries. */
+export const TERRAIN_BOUNDS = TERRAIN_OVERVIEW.bounds;
+export const TERRAIN_CONTOURS = TERRAIN_OVERVIEW.contours;
+
+export const TERRAIN_ATTRIBUTION =
+  'Terrain: Mapzen / Tilezen · AWS Open Data';
+
+export const TERRAIN_CONTOUR_INTERVAL_M = 250;
+
+export type MapBox = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** True when `inner` fits fully inside `outer` with the given tolerance. */
+export function boxContains(outer: MapBox, inner: MapBox, tolerance = 0.5): boolean {
+  return (
+    inner.x >= outer.x - tolerance &&
+    inner.y >= outer.y - tolerance &&
+    inner.x + inner.width <= outer.x + outer.width + tolerance &&
+    inner.y + inner.height <= outer.y + outer.height + tolerance
+  );
+}
 
 /**
  * Contour detail by zoom level. At the national overview, only index
@@ -59,31 +110,35 @@ export function contourIntervalForScale(scale: number): number {
 }
 
 export function contourLevelsForInterval(
+  contours: TerrainContours,
   interval: number,
 ): TerrainContourLevel[] {
-  return TERRAIN_CONTOURS.levels.filter(
+  return contours.levels.filter(
     (level) => level.m >= interval && level.m % interval === 0,
   );
 }
 
 export function contourLabelsForInterval(
+  contours: TerrainContours,
   interval: number,
 ): TerrainContourLabel[] {
-  return TERRAIN_CONTOURS.labels.filter(
+  return contours.labels.filter(
     (label) => label.m >= interval && label.m % interval === 0,
   );
 }
 
 export function contourLevelsForScale(
+  contours: TerrainContours,
   scale: number,
 ): TerrainContourLevel[] {
-  return contourLevelsForInterval(contourIntervalForScale(scale));
+  return contourLevelsForInterval(contours, contourIntervalForScale(scale));
 }
 
 export function contourLabelsForScale(
+  contours: TerrainContours,
   scale: number,
 ): TerrainContourLabel[] {
-  return contourLabelsForInterval(contourIntervalForScale(scale));
+  return contourLabelsForInterval(contours, contourIntervalForScale(scale));
 }
 
 /** Small elevation ramp used by the map legend. */

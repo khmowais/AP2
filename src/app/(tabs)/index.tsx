@@ -10,7 +10,6 @@ import {
 
 import { OperatorRow } from '@/components/directory/operator-row';
 import { RadioMap, type OperatorSelection } from '@/components/map/radio-map';
-import { UpdateBanner } from '@/components/updates/update-banner';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -162,12 +161,9 @@ export default function MapScreen() {
   return (
     <Screen style={styles.screen}>
       <Header
-        eyebrow="AP2 Directory · Pakistan"
         title="Map"
         subtitle={`${operators.length} ${operators.length === 1 ? 'callsign' : 'callsigns'} · ${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'}`}
       />
-
-      <UpdateBanner />
 
       <View style={styles.toolbar}>
         <ScrollView
@@ -213,7 +209,7 @@ export default function MapScreen() {
           {location.status === 'requesting' ? (
             <ActivityIndicator size="small" color={theme.onBrand} />
           ) : (
-            <Icon name="locate" size={18} color={theme.onBrand} />
+            <Icon name="locate" size={22} color={theme.onBrand} />
           )}
         </Pressable>
       </View>
@@ -261,7 +257,7 @@ export default function MapScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close map details"
-                hitSlop={10}
+                hitSlop={14}
                 onPress={() => setSheet(null)}
                 style={({ pressed }) => pressed && styles.pressed}>
                 <Icon name="close" size={20} color={theme.textSecondary} />
@@ -292,8 +288,7 @@ export default function MapScreen() {
                 <View style={styles.emptySheet}>
                   <Icon name="people-outline" size={24} color={theme.textSecondary} />
                   <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-                    No mapped operators in this area. Pick a city in Directory → Nearby, or widen
-                    the radius there.
+                    No mapped operators in this area. Open Callsigns → Nearby to widen the search.
                   </ThemedText>
                 </View>
               )
@@ -353,12 +348,12 @@ export default function MapScreen() {
               <Icon name="database-outline" size={22} color={theme.textSecondary} />
               <ThemedText type="subheading">No directory data</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.emptyMessage}>
-                Import a CSV or connect the private data source to get started.
+                Import the directory file in Settings to see operators on the map.
               </ThemedText>
               <Button
-                label="Open data settings"
-                icon="download-outline"
-                onPress={() => router.push('/data')}
+                label="Open Settings"
+                icon="options-outline"
+                onPress={() => router.push('/settings')}
               />
             </View>
           </View>
@@ -385,8 +380,8 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.two,
   },
   nearButton: {
-    width: 36,
-    height: 36,
+    width: 48,
+    height: 48,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',

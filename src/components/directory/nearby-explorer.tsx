@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Linking, StyleSheet, View } from 'react-native';
 
 import { OperatorRow } from '@/components/directory/operator-row';
 import { ThemedText } from '@/components/themed-text';
@@ -121,10 +121,7 @@ export function NearbyExplorer({
 
       <View style={styles.citySection}>
         <SectionTitle title="City" caption={`${cities.length} mapped locations`} />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}>
+        <View style={styles.chipRow}>
           {cities.map((city) => {
             const isSelected =
               origin?.kind === 'city' && origin.label === city.city && origin.detail === city.region;
@@ -146,7 +143,7 @@ export function NearbyExplorer({
               />
             );
           })}
-        </ScrollView>
+        </View>
       </View>
 
       {origin ? (
@@ -155,10 +152,7 @@ export function NearbyExplorer({
             title={`Within ${radiusKm} km`}
             caption={`${origin.label}${origin.detail ? ` · ${origin.detail}` : ''}`}
           />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}>
+          <View style={styles.chipRow}>
             {appConfig.nearbyRadiusOptionsKm.map((option) => (
               <Chip
                 key={option}
@@ -167,7 +161,7 @@ export function NearbyExplorer({
                 onPress={() => setRadiusKm(option)}
               />
             ))}
-          </ScrollView>
+          </View>
 
           <View style={styles.resultSummary}>
             <ThemedText type="code" style={styles.resultCount}>
@@ -243,7 +237,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   chipRow: {
-    gap: Spacing.three,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
     paddingVertical: Spacing.one,
   },
   radiusSection: {

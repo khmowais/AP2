@@ -33,8 +33,6 @@ export type IconName =
   | 'location-outline'
   | 'map'
   | 'map-outline'
-  | 'mountain-outline'
-  | 'grid-outline'
   | 'navigate-outline'
   | 'open-outline'
   | 'options-outline'
@@ -92,20 +90,6 @@ type StrokeProps = {
 
 function renderIcon(name: IconName, common: StrokeProps, stroke: string): ReactNode {
   switch (name) {
-    case 'mountain-outline':
-      return (
-        <>
-          <Path d="m3 19 6.5-11 4 6 2.5-3.5L21 19z" {...common} />
-          <Path d="m7.5 12 2-3 2 3" {...common} />
-        </>
-      );
-    case 'grid-outline':
-      return (
-        <>
-          <Rect x={4} y={4} width={16} height={16} rx={1} {...common} />
-          <Path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" {...common} />
-        </>
-      );
     case 'layers-outline':
       return (
         <>

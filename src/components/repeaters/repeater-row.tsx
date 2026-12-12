@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   row: {
     gap: 5,
     paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
   line: {
     flexDirection: 'row',
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   callsign: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.2,
   },
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   frequency: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0,
   },

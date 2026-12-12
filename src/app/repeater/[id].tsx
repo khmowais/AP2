@@ -34,7 +34,7 @@ export default function RepeaterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { repeaters } = useDirectory();
   const activity = useActivity();
-  const now = useNow();
+  const now = useNow(30_000, activity.isConfigured);
   const theme = useTheme();
 
   const repeater = repeaters.find((candidate) => candidate.id === id);
@@ -46,7 +46,7 @@ export default function RepeaterScreen() {
         <EmptyState
           icon="radio-outline"
           title="Repeater not found"
-          message="This repeater is not in the current directory. It may have been removed in a data update."
+          message="This repeater is not in the current directory. You can update the directory in Settings."
           actionLabel="Open repeaters"
           onAction={() => router.replace('/repeaters')}
         />

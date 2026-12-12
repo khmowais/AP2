@@ -96,7 +96,7 @@ export function OperatorRow({
             { borderColor: theme.border, backgroundColor: theme.card },
             pressed && styles.pressed,
           ]}>
-          <Icon name="call-outline" size={16} color={theme.brand} />
+          <Icon name="call-outline" size={20} color={theme.brand} />
         </Pressable>
       ) : null}
     </View>
@@ -116,14 +116,14 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingLeft: Spacing.three,
     paddingRight: Spacing.two,
-    paddingVertical: 11,
+    paddingVertical: 14,
   },
   callsignColumn: {
-    width: 118,
+    width: 128,
     gap: 1,
   },
   callsign: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.2,
   },
@@ -139,9 +139,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   contactButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',

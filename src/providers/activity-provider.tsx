@@ -49,8 +49,8 @@ function toActivityErrorMessage(error: unknown): string {
 
 export function ActivityProvider({ children }: PropsWithChildren) {
   const connectivity = useConnectivity();
-  const now = useNow();
   const isConfigured = appConfig.repeaterActivityUrl !== null;
+  const now = useNow(30_000, isConfigured);
   const [activity, setActivity] = useState<RepeaterActivity | null>(null);
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

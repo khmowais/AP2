@@ -36,7 +36,7 @@ export default function OperatorScreen() {
         <EmptyState
           icon="person-outline"
           title="Callsign not found"
-          message="This callsign is not in the bundled 2023 PARS seed or the current cached directory."
+          message="This callsign is not in the current directory. You can update the directory in Settings."
           actionLabel="Open directory"
           onAction={() => router.replace('/directory')}
         />

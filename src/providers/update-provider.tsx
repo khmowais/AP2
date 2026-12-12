@@ -12,7 +12,6 @@ import {
   type PropsWithChildren,
 } from 'react';
 
-import { appConfig } from '@/constants/config';
 import {
   isReleaseNewer,
   type AppRelease,
@@ -30,10 +29,7 @@ export type UpdateContextValue = {
   error: string | null;
   installed: InstalledVersion;
   supportedAbis: string[];
-  dismissed: boolean;
   checkNow: () => Promise<void>;
-  dismiss: () => void;
-  restore: () => void;
 };
 
 const UpdateContext = createContext<UpdateContextValue | null>(null);
@@ -71,7 +67,6 @@ export function UpdateProvider({ children }: PropsWithChildren) {
   const [release, setRelease] = useState<AppRelease | null>(null);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
   const checkingRef = useRef(false);
   const releaseRef = useRef<AppRelease | null>(null);
 
@@ -90,7 +85,6 @@ export function UpdateProvider({ children }: PropsWithChildren) {
       setLastCheckedAt(checkedAt);
       setRelease(nextRelease);
       setStatus(shouldUpdate ? 'available' : 'up-to-date');
-      setDismissed(false);
 
       try {
         await writeUpdateState({ lastCheckedAt: checkedAt, release: releaseRef.current });
@@ -113,6 +107,8 @@ export function UpdateProvider({ children }: PropsWithChildren) {
     }
   }, [installed]);
 
+  // Updates are manual. The app never contacts GitHub on launch, so a phone
+  // with no data still opens instantly and stays fully offline.
   useEffect(() => {
     let cancelled = false;
 
@@ -126,27 +122,19 @@ export function UpdateProvider({ children }: PropsWithChildren) {
           setRelease(state.release);
           setStatus('available');
         }
-
-        const lastCheck = state.lastCheckedAt ? Date.parse(state.lastCheckedAt) : 0;
-        if (Date.now() - lastCheck >= appConfig.updateCheckIntervalMs) {
-          void runCheck();
-        }
       })
       .catch(() => {
-        void runCheck();
+        // A corrupt cached update state is ignored; the manual check still works.
       });
 
     return () => {
       cancelled = true;
     };
-  }, [installed, runCheck]);
+  }, [installed]);
 
   const checkNow = useCallback(async () => {
     await runCheck();
   }, [runCheck]);
-
-  const dismiss = useCallback(() => setDismissed(true), []);
-  const restore = useCallback(() => setDismissed(false), []);
 
   const value = useMemo<UpdateContextValue>(
     () => ({
@@ -156,10 +144,7 @@ export function UpdateProvider({ children }: PropsWithChildren) {
       error,
       installed,
       supportedAbis,
-      dismissed,
       checkNow,
-      dismiss,
-      restore,
     }),
     [
       status,
@@ -168,10 +153,7 @@ export function UpdateProvider({ children }: PropsWithChildren) {
       error,
       installed,
       supportedAbis,
-      dismissed,
       checkNow,
-      dismiss,
-      restore,
     ],
   );
 

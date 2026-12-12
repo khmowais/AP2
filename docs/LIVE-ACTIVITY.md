@@ -26,7 +26,6 @@ EXPO_PUBLIC_REPEATER_ACTIVITY_URL=https://example.org/ap2/activity
 
 - Must be HTTPS except for localhost development.
 - Must allow `GET` and return `application/json`.
-- Enable CORS if the web build is hosted on another origin.
 - The app sends `Accept: application/json` with a 12-second timeout.
 - No authentication header is added. If the adapter needs protection, use a server-side proxy that
   exposes a safe public read-only view, rate-limited at the proxy.

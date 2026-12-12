@@ -63,8 +63,8 @@ export function Button({
         <ActivityIndicator size="small" color={palette.text} />
       ) : (
         <View style={styles.content}>
-          {icon ? <Icon name={icon} size={16} color={palette.text} /> : null}
-          <ThemedText type="smallBold" style={{ color: palette.text }}>
+          {icon ? <Icon name={icon} size={18} color={palette.text} /> : null}
+          <ThemedText type="button" style={{ color: palette.text }}>
             {label}
           </ThemedText>
         </View>
@@ -75,10 +75,11 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 42,
+    minHeight: 50,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
     alignItems: 'center',
     justifyContent: 'center',
   },

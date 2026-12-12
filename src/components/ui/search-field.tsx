@@ -29,7 +29,7 @@ export function SearchField({
 
   return (
     <View style={[styles.container, { borderBottomColor: focused ? theme.brand : theme.border }]}>
-      <Icon name="search" size={17} color={focused ? theme.brand : theme.textSecondary} />
+      <Icon name="search" size={19} color={focused ? theme.brand : theme.textSecondary} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -49,10 +49,10 @@ export function SearchField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
-          hitSlop={10}
+          hitSlop={14}
           onPress={() => onChangeText('')}
           style={({ pressed }) => pressed && styles.pressed}>
-          <Icon name="close-circle" size={17} color={theme.textSecondary} />
+          <Icon name="close-circle" size={19} color={theme.textSecondary} />
         </Pressable>
       ) : null}
     </View>
@@ -64,12 +64,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    minHeight: 44,
+    minHeight: 50,
     borderBottomWidth: 1,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     paddingVertical: Spacing.two,
   },
   pressed: {

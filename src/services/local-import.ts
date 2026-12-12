@@ -1,6 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { Platform } from 'react-native';
 
 import { MAX_CSV_BYTES, CsvImportError } from '@/services/csv-import';
 
@@ -34,11 +33,7 @@ export async function pickCsvFile(): Promise<PickedCsv | null> {
 
   let text: string;
   try {
-    if (Platform.OS === 'web' && asset.file) {
-      text = await asset.file.text();
-    } else {
-      text = await new File(asset.uri).text();
-    }
+    text = await new File(asset.uri).text();
   } catch (error) {
     console.warn('Selected file could not be read', error);
     throw new CsvImportError('That file could not be read. Try choosing it again.');

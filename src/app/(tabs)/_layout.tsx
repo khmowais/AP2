@@ -15,19 +15,20 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarHideOnKeyboard: true,
         tabBarLabelStyle: {
-          fontSize: 9,
-          fontWeight: '700',
-          letterSpacing: 0.7,
-          textTransform: 'uppercase',
+          fontSize: 11.5,
+          fontWeight: '600',
         },
         tabBarIconStyle: { marginTop: 2 },
+        tabBarItemStyle: { paddingVertical: 4 },
         tabBarStyle: {
           backgroundColor: theme.card,
           borderTopColor: theme.border,
           borderTopWidth: StyleSheet.hairlineWidth,
           elevation: 0,
           shadowOpacity: 0,
-          paddingTop: 5,
+          minHeight: 64,
+          paddingTop: 6,
+          paddingBottom: 8,
         },
         sceneStyle: { backgroundColor: theme.background },
       }}>
@@ -59,12 +60,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="data"
+        name="settings"
         options={{
-          title: 'Data',
-          tabBarIcon: ({ color, size, focused }) => (
+          title: 'Settings',
+          tabBarIcon: ({ color, size }) => (
             <Icon
-              name={focused ? 'database' : 'database-outline'}
+              name="options-outline"
               color={typeof color === 'string' ? color : theme.text}
               size={size}
             />

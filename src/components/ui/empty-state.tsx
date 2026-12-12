@@ -22,7 +22,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size={32} />
       <ThemedText type="subheading" style={styles.center}>
         {title}
       </ThemedText>

@@ -35,8 +35,3 @@ export function toMaidenhead(
 
   return locator.toUpperCase();
 }
-
-/** Four-character square used for map labels. */
-export function toMaidenheadSquare(latitude: number, longitude: number): string {
-  return toMaidenhead(latitude, longitude, 4);
-}
