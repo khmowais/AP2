@@ -42,8 +42,8 @@ const styles = StyleSheet.create({
   container: {
     gap: Spacing.one,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.two,
+    paddingTop: 12,
+    paddingBottom: 6,
   },
   titleRow: {
     flexDirection: 'row',
@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
   },
   rule: {
     height: StyleSheet.hairlineWidth,
-    marginTop: Spacing.two,
+    marginTop: 6,
   },
 });
