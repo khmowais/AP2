@@ -220,6 +220,7 @@ export default function SettingsScreen() {
             icon="download-outline"
             loading={directory.isSyncing}
             disabled={
+              directory.isImporting ||
               directory.isSyncing ||
               (remote ? offline || !directory.canDownloadRemote : false)
             }
@@ -238,6 +239,7 @@ export default function SettingsScreen() {
             icon="upload-outline"
             variant="secondary"
             loading={directory.isImporting}
+            disabled={directory.isImporting || directory.isSyncing}
             onPress={() => {
               void importFile();
             }}
