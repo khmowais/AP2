@@ -117,6 +117,63 @@ function normalizeCallsign(rawCallsign) {
   return cleanWhitespace(rawCallsign).replace(/\s+/g, '').toUpperCase();
 }
 
+const ALLOWED_BANDS = new Set([
+  'HF',
+  '160m',
+  '80m',
+  '60m',
+  '40m',
+  '30m',
+  '20m',
+  '17m',
+  '15m',
+  '12m',
+  '10m',
+  '6m',
+  '2m',
+  '70cm',
+  '23cm',
+  '13cm',
+]);
+
+/**
+ * Optional per-callsign details (phone numbers, operating bands).
+ *
+ * Kept in a separate private file so contact details never live next to the
+ * public CSV. Unknown callsigns and bands fail the build instead of being
+ * silently dropped.
+ */
+function buildDetailsIndex(detailsFile) {
+  const index = new Map();
+  const entries = detailsFile.operators ?? {};
+
+  for (const [rawCallsign, details] of Object.entries(entries)) {
+    const callsign = normalizeCallsign(rawCallsign);
+    if (index.has(callsign)) {
+      throw new Error(`Duplicate operator details for "${callsign}"`);
+    }
+
+    const phone = details.phone?.trim();
+    if (phone && !/^[+()\-\s0-9]{7,24}$/.test(phone)) {
+      throw new Error(`Invalid phone number for "${callsign}"`);
+    }
+
+    const capabilities = details.capabilities ?? [];
+    for (const band of capabilities) {
+      if (!ALLOWED_BANDS.has(band)) {
+        throw new Error(`Unsupported band "${band}" for "${callsign}"`);
+      }
+    }
+
+    index.set(callsign, {
+      phone: phone || undefined,
+      capabilities: [...new Set(capabilities)],
+    });
+  }
+
+  return index;
+}
+
 function buildCityIndex(citiesFile) {
   const index = new Map();
   for (const city of citiesFile.cities) {
@@ -148,8 +205,13 @@ function main() {
   const csvText = readFileSync(resolve(SOURCE, 'pakhams_data.csv'), 'utf8');
   const citiesFile = JSON.parse(readFileSync(resolve(SOURCE, 'cities.json'), 'utf8'));
   const repeatersFile = JSON.parse(readFileSync(resolve(SOURCE, 'repeaters.json'), 'utf8'));
+  const detailsPath = resolve(SOURCE, 'operator-details.json');
+  const detailsFile = existsSync(detailsPath)
+    ? JSON.parse(readFileSync(detailsPath, 'utf8'))
+    : { operators: {} };
 
   const cityIndex = buildCityIndex(citiesFile);
+  const detailsIndex = buildDetailsIndex(detailsFile);
   const rows = parseCsv(csvText);
   const header = rows[0].map((value) => cleanWhitespace(value));
   const expectedHeader = ['Call Sign', 'Name', 'City'];
@@ -209,6 +271,8 @@ function main() {
         );
       }
 
+      const details = detailsIndex.get(callsign) ?? {};
+
       operators.push({
         id: `op-${String(operators.length + 1).padStart(3, '0')}`,
         callsign,
@@ -222,6 +286,8 @@ function main() {
             ? null
             : { latitude: city.latitude, longitude: city.longitude },
         locationPrecision: city.latitude === null ? 'none' : 'city',
+        phone: details.phone,
+        capabilities: details.capabilities ?? [],
         sourceRow,
         sourceCity,
         notes: notes.length > 0 ? notes.join(' ') : undefined,
@@ -248,8 +314,21 @@ function main() {
     repeaterIds.add(repeater.id);
   }
 
+  const unknownDetailCallsigns = [...detailsIndex.keys()].filter(
+    (callsign) => !seenCallsigns.has(callsign),
+  );
+  if (unknownDetailCallsigns.length > 0) {
+    throw new Error(
+      `operator-details.json references callsigns missing from the operator list: ${unknownDetailCallsigns.join(', ')}`,
+    );
+  }
+
   const pakistanOperators = operators.filter((operator) => operator.countryCode === 'PK').length;
   const mappedOperators = operators.filter((operator) => operator.location !== null).length;
+  const operatorsWithPhone = operators.filter((operator) => operator.phone).length;
+  const operatorsWithCapabilities = operators.filter(
+    (operator) => operator.capabilities.length > 0,
+  ).length;
   const cityCount = new Set(operators.map((operator) => `${operator.city}|${operator.countryCode}`)).size;
 
   const dataset = {
@@ -262,6 +341,8 @@ function main() {
       operators: operators.length,
       pakistanOperators,
       mappedOperators,
+      operatorsWithPhone,
+      operatorsWithCapabilities,
       cities: cityCount,
       repeaters: repeaters.length,
     },

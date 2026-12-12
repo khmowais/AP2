@@ -1,0 +1,9 @@
+{
+  "note": "Copy to data/source/operator-details.json (gitignored) and fill in real contact details. Only include numbers where the operator has agreed to be contacted.",
+  "operators": {
+    "AP2TEST": {
+      "phone": "+92 300 0000000",
+      "capabilities": ["HF", "40m", "2m", "70cm"]
+    }
+  }
+}

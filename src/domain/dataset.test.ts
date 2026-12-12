@@ -54,6 +54,17 @@ describe('synthetic demo dataset contract', () => {
     expect(repeater?.locationPrecision).not.toBe('exact');
   });
 
+  it('carries contact and capability details on the demo operators', () => {
+    const withPhone = dataset.operators.filter((operator) => operator.phone);
+    expect(withPhone).toHaveLength(4);
+    expect(withPhone.every((operator) => operator.phone?.startsWith('+'))).toBe(true);
+    expect(dataset.operators.every((operator) => operator.capabilities.length > 0)).toBe(true);
+
+    const overseas = dataset.operators.find((operator) => operator.countryCode === 'NO');
+    expect(overseas?.phone).toBe('+47 400 00000');
+    expect(overseas?.capabilities).toContain('40m');
+  });
+
   it('records synthetic sources and retrieval dates', () => {
     expect(dataset.sources.length).toBeGreaterThan(0);
     expect(dataset.sources.every((source) => source.license === 'Synthetic demo data')).toBe(true);

@@ -9,7 +9,9 @@
     "pakistanOperators": 4,
     "mappedOperators": 5,
     "cities": 5,
-    "repeaters": 1
+    "repeaters": 1,
+    "operatorsWithPhone": 4,
+    "operatorsWithCapabilities": 5
   },
   "sources": [
     {
@@ -38,11 +40,22 @@
       "region": "Islamabad Capital Territory",
       "country": "Pakistan",
       "countryCode": "PK",
-      "location": { "latitude": 33.6938, "longitude": 73.0652 },
+      "location": {
+        "latitude": 33.6938,
+        "longitude": 73.0652
+      },
       "locationPrecision": "city",
       "sourceRow": 2,
       "sourceCity": "ISLAMABAD",
-      "notes": "Synthetic demo record; not a real operator."
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+92 300 0000001",
+      "capabilities": [
+        "HF",
+        "80m",
+        "40m",
+        "2m",
+        "70cm"
+      ]
     },
     {
       "id": "op-demo-2",
@@ -52,11 +65,19 @@
       "region": "Punjab",
       "country": "Pakistan",
       "countryCode": "PK",
-      "location": { "latitude": 33.5915, "longitude": 73.0537 },
+      "location": {
+        "latitude": 33.5915,
+        "longitude": 73.0537
+      },
       "locationPrecision": "city",
       "sourceRow": 3,
       "sourceCity": "RAWALPINDI",
-      "notes": "Synthetic demo record; not a real operator."
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+92 300 0000002",
+      "capabilities": [
+        "2m",
+        "70cm"
+      ]
     },
     {
       "id": "op-demo-3",
@@ -66,11 +87,23 @@
       "region": "Punjab",
       "country": "Pakistan",
       "countryCode": "PK",
-      "location": { "latitude": 31.5657, "longitude": 74.3142 },
+      "location": {
+        "latitude": 31.5657,
+        "longitude": 74.3142
+      },
       "locationPrecision": "city",
       "sourceRow": 4,
       "sourceCity": "LAHORE",
-      "notes": "Synthetic demo record; not a real operator."
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+92 300 0000003",
+      "capabilities": [
+        "HF",
+        "20m",
+        "15m",
+        "10m",
+        "6m",
+        "2m"
+      ]
     },
     {
       "id": "op-demo-4",
@@ -80,11 +113,19 @@
       "region": "Sindh",
       "country": "Pakistan",
       "countryCode": "PK",
-      "location": { "latitude": 24.8547, "longitude": 67.0207 },
+      "location": {
+        "latitude": 24.8547,
+        "longitude": 67.0207
+      },
       "locationPrecision": "city",
       "sourceRow": 5,
       "sourceCity": "KARACHI",
-      "notes": "Synthetic demo record; not a real operator."
+      "notes": "Synthetic demo record; not a real operator.",
+      "capabilities": [
+        "2m",
+        "70cm",
+        "23cm"
+      ]
     },
     {
       "id": "op-demo-5",
@@ -94,11 +135,20 @@
       "region": "Oslo",
       "country": "Norway",
       "countryCode": "NO",
-      "location": { "latitude": 59.9133, "longitude": 10.739 },
+      "location": {
+        "latitude": 59.9133,
+        "longitude": 10.739
+      },
       "locationPrecision": "city",
       "sourceRow": 6,
       "sourceCity": "OSLO NORWAY",
-      "notes": "Synthetic demo record; not a real operator."
+      "notes": "Synthetic demo record; not a real operator.",
+      "phone": "+47 400 00000",
+      "capabilities": [
+        "HF",
+        "40m",
+        "20m"
+      ]
     }
   ],
   "repeaters": [
@@ -108,14 +158,20 @@
       "outputFrequencyMHz": 145.725,
       "inputFrequencyMHz": 145.125,
       "offsetMHz": -0.6,
-      "tone": { "type": "ctcss", "value": "88.5 Hz" },
+      "tone": {
+        "type": "ctcss",
+        "value": "88.5 Hz"
+      },
       "mode": "FM",
       "band": "2m",
       "city": "Islamabad",
       "region": "Islamabad Capital Territory",
       "country": "Pakistan",
       "countryCode": "PK",
-      "location": { "latitude": 33.6938, "longitude": 73.0652 },
+      "location": {
+        "latitude": 33.6938,
+        "longitude": 73.0652
+      },
       "locationPrecision": "city",
       "status": "reported-operational",
       "verificationStatus": "unverified",
