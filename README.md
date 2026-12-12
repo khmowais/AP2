@@ -14,7 +14,7 @@ Worker. Imported records are stored on the device and remain available offline.
 
 - **Import from phone** — pick a CSV with the system file picker (no storage permission needed).
 - **Remote import** — apply a private configuration link, then download the latest CSV over HTTPS
-  with a bearer token. Updating the CSV in R2 is enough: users press **Download / update** when you
+  with a bearer token. Updating the CSV in the private Cloudflare KV store is enough: users press **Download / update** when you
   tell them; the app never polls for data in the background.
 - **Update checks** — at most once a day on launch, the app reads the latest GitHub Release and
   shows a dismissible "update available" card with the APK link.
@@ -73,7 +73,7 @@ The directory endpoint and token are configured at runtime and stored on the dev
 ```
 CSV (phone storage)  ─┐
                       ├─► validation ─► on-device database (AsyncStorage) ─► UI + offline cache
-CSV (Worker + R2) ────┘
+CSV (Worker + KV) ────┘
 ```
 
 - Upsert by callsign (operators) and ID (repeaters); records missing from a CSV are untouched.
@@ -96,7 +96,8 @@ scripts        Map/icon builders and the release gate
 docs           CSV contract, live activity, architecture, privacy and release documentation
 ```
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The Cloudflare Worker/KV setup and
+token rotation are documented in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## Offline behaviour
 

@@ -108,7 +108,7 @@ private, the client would need a token, which is out of scope.
 
 The app **does not sync data automatically**. Data updates are a deliberate action:
 
-1. Update the CSV and replace the object in R2 (or hand the CSV to users).
+1. Update the CSV and replace the KV value (or hand the CSV to users).
 2. Tell users to open **Data → Download / update data** (or import the file).
 3. The last successful sync date and import summary are shown on the Data screen.
 
@@ -118,5 +118,5 @@ No background polling, no periodic requests to the data source.
 
 - **Bad app release:** publish a new build with a higher run number. Android does not support
   downgrades without uninstalling.
-- **Bad data:** restore the previous CSV in R2 and ask users to download again.
+- **Bad data:** restore the previous KV value and ask users to download again.
 - **Broken CI build:** fix forward on `staging`, then merge to `main`.

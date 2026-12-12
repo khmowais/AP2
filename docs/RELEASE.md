@@ -48,7 +48,8 @@ Remote:
 - [ ] "Download / update data" succeeds against the Worker with the bearer token.
 - [ ] Wrong/revoked token shows the "request a new link" message (HTTP 401/403).
 - [ ] Missing CSV (404), wrong content type, and oversized files are rejected.
-- [ ] Replacing the CSV in R2 is picked up by the next download without changing the link or APK.
+- [ ] Replacing the CSV in the KV store is picked up by the next download without changing the link or APK.
+- [ ] The Worker deployment, token rotation and KV update steps in [CLOUDFLARE.md](CLOUDFLARE.md) were followed.
 - [ ] Clearing the configuration removes the token and endpoint but keeps imported records.
 - [ ] Replacing the configuration with a new link works.
 - [ ] The endpoint is rejected if it is plain HTTP (except localhost testing).
@@ -124,21 +125,21 @@ Users install updates by opening the APK from the release. No store listing is i
 ## 8. Publishing CSV updates
 
 - [ ] New CSV is validated by importing it on a test device first.
-- [ ] The object in R2 is replaced (same key); the Worker serves the new content.
+- [ ] The KV value is replaced (same key); the Worker serves the new content.
 - [ ] No new configuration link is needed; tell users to press **Data → Download / update**.
 - [ ] Keep the previous CSV for rollback.
 - [ ] The CSV contains no records outside the permission scope.
 
 ## 9. Rollback and incidents
 
-- **Bad CSV:** restore the previous object in R2 and ask users to download again.
+- **Bad CSV:** restore the previous KV value and ask users to download again.
 - **Bad app release:** publish a new build with a higher run number; Android does not support
   downgrades without uninstalling.
 - **Token leak:** rotate the Worker secret and distribute a new configuration link. Do not try to
   hide a secret inside an app build.
-- **Permission withdrawn:** remove data from R2, invalidate the Worker token, set
+- **Permission withdrawn:** remove the KV value, invalidate the Worker token, set
   `publicReleaseApproved` to `false`, remove the release assets and publish a notice.
-- **Removal request:** edit the CSV, replace the R2 object, record the request, and confirm clients
+- **Removal request:** edit the CSV, replace the KV value, record the request, and confirm clients
   receive the update.
 
 ## 10. Post-release

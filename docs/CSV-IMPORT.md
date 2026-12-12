@@ -64,14 +64,14 @@ repeater,AP2TEST,,Islamabad,Islamabad Capital Territory,Pakistan,PK,33.6938,73.0
 
 ## Remote source
 
-The remote CSV is served by a Cloudflare Worker in front of a private R2 bucket:
+The remote CSV is served by a Cloudflare Worker in front of a private Workers KV namespace:
 
 1. The user opens the privately distributed configuration link.
 2. The app extracts the endpoint and the shared token. The token is stored with
    `expo-secure-store` (Android Keystore); the endpoint is stored in AsyncStorage.
 3. **Download / Update Data** performs `GET <endpoint>` with `Authorization: Bearer <token>` and
    imports the CSV with the same validation as a local file.
-4. Replacing the object in R2 changes what the Worker serves. Users do not need a new link or a new
+4. Replacing the KV value changes what the Worker serves. Users do not need a new link or a new
    APK; the next manual download imports the new content. The app never polls for data in the
    background.
 

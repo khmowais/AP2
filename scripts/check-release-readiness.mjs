@@ -13,6 +13,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMPLIANCE_PATH = resolve(ROOT, 'src/data/compliance.json');
 
 const REQUIRED_DOCS = [
+  'docs/CLOUDFLARE.md',
   'docs/CSV-IMPORT.md',
   'docs/DATA.md',
   'docs/LIVE-ACTIVITY.md',
@@ -88,6 +89,14 @@ function main() {
     const contents = readFileSync(path, 'utf8');
     if (/"callsign"\s*:/.test(contents) || /"outputFrequencyMHz"\s*:/.test(contents)) {
       errors.push(`bundled JSON appears to contain directory records: ${relative}`);
+    }
+  }
+
+  const configLinkPattern = /ap2directory:\/\/configure#[A-Za-z0-9_-]{20,}/;
+  for (const path of walk(resolve(ROOT, 'src'))) {
+    if (!/\.(ts|tsx|js|json|md)$/.test(path)) continue;
+    if (configLinkPattern.test(readFileSync(path, 'utf8'))) {
+      errors.push(`a configuration link with an embedded token is present in ${path.replace(`${ROOT}/`, '')}`);
     }
   }
 

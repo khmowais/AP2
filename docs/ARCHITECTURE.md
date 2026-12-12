@@ -98,11 +98,11 @@ The client only implements the consumer side:
 4. **Download / update** fetches the endpoint with `Authorization: Bearer …`, validates the content
    type and size, then runs the same import pipeline.
 5. Data is only fetched when the user presses **Download / update**. There is no periodic sync and
-   no launch-time data request. Replacing the object in R2 publishes new data without a new link or
+   no launch-time data request. Replacing the KV value publishes new data without a new link or
    APK; users are told when to update.
 6. Clearing the configuration deletes both the token and the endpoint. Imported records remain.
 
-Server side (Worker + private R2 bucket) is intentionally out of scope.
+Server side: a Cloudflare Worker and a private Workers KV namespace (see [CLOUDFLARE.md](CLOUDFLARE.md)).
 
 ## App updates
 

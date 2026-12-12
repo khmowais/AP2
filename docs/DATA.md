@@ -58,7 +58,7 @@ required permission/documentation files are missing.
 
 ## Removal requests
 
-1. Remove the record from the source CSV and from R2.
+1. Remove the record from the source CSV and from the private KV store.
 2. Publish the updated CSV with a fresh timestamp.
 3. Clients update on the next download; ask the requester to refresh if needed.
 4. Record the request and date in the compliance evidence trail.
