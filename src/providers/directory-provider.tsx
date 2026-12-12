@@ -9,7 +9,6 @@ import {
   type PropsWithChildren,
 } from 'react';
 
-import { appConfig } from '@/constants/config';
 import {
   endpointHost,
   maskToken,
@@ -18,7 +17,6 @@ import {
   type RemoteConfig,
 } from '@/domain/remote-config';
 import type { DirectoryDataset, Operator, Repeater } from '@/domain/types';
-import { useConnectivity } from '@/hooks/use-connectivity';
 import {
   CsvImportError,
   emptyDataset,
@@ -108,8 +106,6 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
   const datasetRef = useRef(dataset);
   const tokenRef = useRef<string | null>(null);
   const busyRef = useRef(false);
-  const lastAttemptRef = useRef(0);
-  const connectivity = useConnectivity();
 
   useEffect(() => {
     datasetRef.current = dataset;
@@ -234,7 +230,6 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
     }
 
     busyRef.current = true;
-    lastAttemptRef.current = Date.now();
     setIsSyncing(true);
     setSyncError(null);
 
@@ -298,23 +293,6 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
   }, []);
 
   const clearSyncError = useCallback(() => setSyncError(null), []);
-
-  useEffect(() => {
-    if (isHydrating || !remoteConfig || !tokenRef.current) return;
-    if (!connectivity.isOnline) return;
-    // Do not fetch immediately after configuring; wait for a previous successful sync and let the
-    // user press "Download / update" the first time.
-    if (!syncState.lastSyncedAt) return;
-
-    const lastSuccess = Date.parse(syncState.lastSyncedAt);
-    if (Date.now() - lastSuccess < appConfig.automaticSyncIntervalMs) return;
-    if (Date.now() - lastAttemptRef.current < 60_000) return;
-    if (busyRef.current) return;
-
-    void refreshRemote().catch(() => {
-      // The failure is already surfaced through syncError.
-    });
-  }, [connectivity.isOnline, isHydrating, refreshRemote, remoteConfig, syncState.lastSyncedAt]);
 
   const remote = useMemo<RemoteStatus | null>(() => {
     if (!remoteConfig) return null;
