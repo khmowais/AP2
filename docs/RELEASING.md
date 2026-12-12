@@ -88,6 +88,14 @@ deliberately avoids the sensitive `REQUEST_INSTALL_PACKAGES` permission.
 The public repository is required for unauthenticated release checks. If the repository becomes
 private, the client would need a token, which is out of scope.
 
+## CI notes
+
+- The repository uses SHA-256 object IDs, which `actions/checkout` cannot fetch by commit id yet.
+  The workflows initialise Git with SHA-256 and fetch the branch/PR ref directly.
+- The production workflow skips the APK build with a notice until the signing secrets exist, so a
+  merge to `main` before setup does not publish a wrongly signed build.
+- CI also fails if a directory dataset ever reappears in the exported web bundle.
+
 ## Staging builds
 
 - Published as a GitHub pre-release tagged `staging`; the asset name is
