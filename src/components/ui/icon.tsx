@@ -8,7 +8,11 @@ export type IconName =
   | 'alert-circle-outline'
   | 'arrow-forward'
   | 'arrow-up'
+  | 'call-outline'
+  | 'chatbubble-outline'
+  | 'checkmark'
   | 'chevron-back'
+  | 'copy-outline'
   | 'close'
   | 'close-circle'
   | 'cloud-offline-outline'
@@ -21,6 +25,7 @@ export type IconName =
   | 'map-outline'
   | 'navigate-outline'
   | 'open-outline'
+  | 'options-outline'
   | 'people'
   | 'people-outline'
   | 'person-outline'
@@ -160,6 +165,40 @@ function renderIcon(name: IconName, common: StrokeProps, stroke: string): ReactN
         <>
           <Path d="M21 3 3 10.5l7 2.5 2.5 7z" {...common} />
           <Path d="M21 3 10 13" {...common} />
+        </>
+      );
+    case 'call-outline':
+      return (
+        <>
+          <Path
+            d="M6.4 3.8 9 6.4l-1.8 2.3c1.2 2.4 3.2 4.4 5.6 5.6l2.3-1.8 2.6 2.6-1.6 2.2c-.6.8-1.6 1.2-2.6 1.1C8.6 18.4 4.4 14.2 3.4 8.2c-.2-1 .3-2 1.1-2.6z"
+            {...common}
+          />
+        </>
+      );
+    case 'chatbubble-outline':
+      return (
+        <>
+          <Path d="M4 5.5h16v11H9l-5 4z" {...common} />
+          <Path d="M8 9.5h8M8 12.5h5" {...common} />
+        </>
+      );
+    case 'copy-outline':
+      return (
+        <>
+          <Rect x={8} y={8} width={11} height={11} rx={1.5} {...common} />
+          <Path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-10A1.5 1.5 0 0 0 3 5.5v10A1.5 1.5 0 0 0 4.5 17H8" {...common} />
+        </>
+      );
+    case 'checkmark':
+      return <Path d="m4 12 5 5L20 6" {...common} />;
+    case 'options-outline':
+      return (
+        <>
+          <Path d="M4 7h16M4 12h16M4 17h16" {...common} />
+          <Circle cx={9} cy={7} r={2} fill={stroke} stroke="none" />
+          <Circle cx={15} cy={12} r={2} fill={stroke} stroke="none" />
+          <Circle cx={7} cy={17} r={2} fill={stroke} stroke="none" />
         </>
       );
     case 'alert-circle-outline':

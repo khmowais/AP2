@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Colors } from '@/constants/theme';
 import { ActivityProvider } from '@/providers/activity-provider';
 import { DirectoryProvider } from '@/providers/directory-provider';
+import { ContactProvider } from '@/providers/contact-provider';
 
 function navigationTheme(scheme: 'light' | 'dark') {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -39,17 +40,19 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme(scheme)}>
         <DirectoryProvider>
           <ActivityProvider>
-            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
-                animation: 'slide_from_right',
-              }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="operator/[callsign]" />
-              <Stack.Screen name="repeater/[id]" />
-            </Stack>
+            <ContactProvider>
+              <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                  animation: 'slide_from_right',
+                }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="operator/[callsign]" />
+                <Stack.Screen name="repeater/[id]" />
+              </Stack>
+            </ContactProvider>
           </ActivityProvider>
         </DirectoryProvider>
       </ThemeProvider>
