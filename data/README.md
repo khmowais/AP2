@@ -14,6 +14,8 @@ Place these files here for a production build:
 
 - `source/pakhams_data.csv` — the 2023 PARS operator list.
 - `source/repeaters.json` — curated repeater records.
+- `source/operator-details.json` — optional phone numbers and band capabilities keyed by callsign.
+  Copy `operator-details.example.json` and fill in only consented numbers.
 - `../src/data/dataset.json` — the generated directory consumed by the app.
 
 They are listed in `.gitignore`. Do not force-add them. Do not paste their contents into issues,
