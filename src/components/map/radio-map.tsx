@@ -20,10 +20,8 @@ import {
 } from '@/data/map/pakistan-geometry';
 import { TERRAIN_IMAGES } from '@/data/map/terrain-image';
 import {
-  TERRAIN_ATTRIBUTION,
   TERRAIN_DETAIL,
   TERRAIN_DETAIL_MIN_SCALE,
-  TERRAIN_LEGEND,
   TERRAIN_OVERVIEW,
   boxContains,
   contourIntervalForScale,
@@ -35,8 +33,8 @@ import { findRepeaterActivity } from '@/domain/activity';
 import { formatFrequency } from '@/domain/format';
 import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/types';
 import { ThemedText } from '@/components/themed-text';
-import { Icon, type IconName } from '@/components/ui/icon';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MapControls, MapLegend } from '@/components/map/map-overlay';
+import { MaxContentWidth, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -810,80 +808,14 @@ export function RadioMap({
         })}
       </View>
 
-      <View style={styles.controls} pointerEvents="box-none">
-        <MapControl icon="add" label="Zoom in" onPress={() => zoomBy(1.4)} />
-        <MapControl icon="remove" label="Zoom out" onPress={() => zoomBy(1 / 1.4)} />
-        <MapControl icon="scan-outline" label="Reset map view" text="Reset" onPress={resetViewport} />
-      </View>
+      <MapControls
+        onZoomIn={() => zoomBy(1.4)}
+        onZoomOut={() => zoomBy(1 / 1.4)}
+        onReset={resetViewport}
+      />
 
-      <View style={styles.legend} pointerEvents="none">
-        <View style={styles.legendRow}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: theme.brand }]} />
-            <ThemedText type="caption" themeColor="mapLabel">
-              Operators
-            </ThemedText>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendSquare, { backgroundColor: theme.accent }]} />
-            <ThemedText type="caption" themeColor="mapLabel">
-              Repeaters
-            </ThemedText>
-          </View>
-        </View>
-        <View style={styles.terrainLegend}>
-          <View style={styles.terrainRamp}>
-            {TERRAIN_LEGEND.map((stop) => (
-              <View
-                key={stop.label}
-                style={[styles.terrainRampSegment, { backgroundColor: stop.color }]}
-              />
-            ))}
-          </View>
-          <ThemedText type="caption" themeColor="mapLabel">
-            0–8,000 m · {contourInterval} m contours
-          </ThemedText>
-        </View>
-        <ThemedText type="caption" themeColor="mapLabel" style={styles.attributionText}>
-          {TERRAIN_ATTRIBUTION} · boundaries geoBoundaries (ODbL)
-        </ThemedText>
-      </View>
+      <MapLegend contourInterval={contourInterval} />
     </View>
-  );
-}
-
-function MapControl({
-  icon,
-  label,
-  text,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  text?: string;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={4}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.controlButton,
-        text && styles.controlButtonWide,
-        { backgroundColor: theme.card, borderColor: theme.border },
-        pressed && styles.controlPressed,
-      ]}>
-      <Icon name={icon} size={text ? 20 : 23} color={theme.text} />
-      {text ? (
-        <ThemedText type="caption" themeColor="text" style={styles.controlText}>
-          {text}
-        </ThemedText>
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -963,75 +895,5 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     borderWidth: 1.5,
-  },
-  controls: {
-    position: 'absolute',
-    top: Spacing.three,
-    right: Spacing.three,
-    gap: Spacing.two,
-  },
-  controlButton: {
-    width: 46,
-    height: 46,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  controlButtonWide: {
-    width: 'auto',
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-  },
-  controlText: {
-    fontWeight: '700',
-  },
-  controlPressed: {
-    opacity: 0.7,
-  },
-  legend: {
-    position: 'absolute',
-    left: Spacing.two,
-    bottom: Spacing.two,
-    gap: 3,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  legendDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  legendSquare: {
-    width: 7,
-    height: 7,
-    borderRadius: 1,
-  },
-  terrainLegend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  terrainRamp: {
-    flexDirection: 'row',
-    width: 74,
-    height: 6,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  terrainRampSegment: {
-    flex: 1,
-  },
-  attributionText: {
-    opacity: 0.8,
   },
 });
