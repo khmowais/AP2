@@ -64,6 +64,9 @@ jobs:
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Configure per-ABI APKs
+        run: node scripts/ci/configure-abi-splits.mjs
+
       - name: Build release APK (debug-signed for staging)
         env:
           GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
@@ -71,13 +74,14 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Collect APK
+      - name: Collect APKs
         run: |
           mkdir -p artifacts
-          APK="artifacts/ap2-directory-staging-v${VERSION}-b${BUILD}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-          echo "APK=$APK" >> "$GITHUB_ENV"
-          ls -lh "$APK"
+          cp android/app/build/outputs/apk/release/app-arm64-v8a-release.apk \
+            "artifacts/ap2-directory-staging-arm64-v8a-v${VERSION}-b${BUILD}.apk"
+          cp android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk \
+            "artifacts/ap2-directory-staging-armeabi-v7a-v${VERSION}-b${BUILD}.apk"
+          ls -lh artifacts
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
@@ -97,15 +101,18 @@ jobs:
           - Build: ${BUILD}
           - Commit: ${GITHUB_SHA}
 
-          This APK is a minified release build signed with the debug key. Uninstall the
-          previous staging build before
-          installing a new one. It is a GitHub pre-release, so the in-app update
-          check ignores it.
+          Two APKs are attached: **arm64-v8a** for modern phones and
+          **armeabi-v7a** for older 32-bit devices. The in-app updater selects the
+          matching one automatically.
+
+          This is a minified release build signed with the debug key. Uninstall the
+          previous staging build before installing a new one. It is a GitHub
+          pre-release, so the in-app update check ignores it.
           EOF
 
-          # Replace the single staging pre-release so old debug APKs do not pile up.
+          # Replace the single staging pre-release so old APKs do not pile up.
           gh release delete staging --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create staging "$APK" \
+          gh release create staging artifacts/*.apk \
             --title "Staging build v${VERSION} (b${BUILD})" \
             --notes-file notes.md \
             --prerelease \

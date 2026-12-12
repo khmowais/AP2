@@ -81,6 +81,9 @@ jobs:
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Configure per-ABI APKs
+        run: node scripts/ci/configure-abi-splits.mjs
+
       - name: Install the release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -103,18 +106,22 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Verify the APK is signed
+      - name: Verify the APKs are signed
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+          for APK in android/app/build/outputs/apk/release/*-release.apk; do
+            echo "Verifying $APK"
+            "$APKSIGNER" verify --print-certs "$APK"
+          done
 
-      - name: Collect APK
+      - name: Collect APKs
         run: |
           mkdir -p artifacts
-          APK="artifacts/ap2-directory-v${VERSION}-b${BUILD}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-          echo "APK=$APK" >> "$GITHUB_ENV"
-          ls -lh "$APK"
+          cp android/app/build/outputs/apk/release/app-arm64-v8a-release.apk \
+            "artifacts/ap2-directory-arm64-v8a-v${VERSION}-b${BUILD}.apk"
+          cp android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk \
+            "artifacts/ap2-directory-armeabi-v7a-v${VERSION}-b${BUILD}.apk"
+          ls -lh artifacts
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
@@ -132,22 +139,26 @@ jobs:
           cat > notes.md <<EOF
           **AP2 Directory v${VERSION} (build ${BUILD})**
 
-          Download the APK below and open it to update. Android may ask for
-          permission to install from your browser. Your imported directory data
-          is kept across updates.
+          Two APKs are attached: **arm64-v8a** for modern phones and
+          **armeabi-v7a** for older 32-bit devices. The in-app updater selects the
+          matching one automatically.
+
+          Download the APK and open it to update. Android may ask for permission to
+          install from your browser. Your imported directory data is kept across
+          updates.
 
           - Commit: ${GITHUB_SHA}
           - Published: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" artifacts/*.apk --clobber
             gh release edit "$TAG" \
               --title "AP2 Directory v${VERSION} (b${BUILD})" \
               --notes-file notes.md \
               --latest
           else
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" artifacts/*.apk \
               --title "AP2 Directory v${VERSION} (b${BUILD})" \
               --notes-file notes.md \
               --latest \

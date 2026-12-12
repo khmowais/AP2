@@ -5,18 +5,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Radius, Spacing } from '@/constants/theme';
-import { summarizeNotes } from '@/domain/app-update';
+import { selectApkUrl, summarizeNotes } from '@/domain/app-update';
 import { useTheme } from '@/hooks/use-theme';
 import { useUpdates } from '@/providers/update-provider';
 
 /** Slim, dismissible "new version" card. Only rendered when a newer release exists. */
 export function UpdateBanner() {
   const theme = useTheme();
-  const { status, release, dismissed, dismiss } = useUpdates();
+  const { status, release, dismissed, dismiss, supportedAbis } = useUpdates();
 
   if (status !== 'available' || !release || dismissed) return null;
 
-  const target = release.apkUrl ?? release.pageUrl;
+  const target = selectApkUrl(release, supportedAbis) ?? release.pageUrl;
   const notes = summarizeNotes(release.notes, 180);
 
   return (

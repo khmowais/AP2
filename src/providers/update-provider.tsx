@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
+import { supportedAbisSync } from 'react-native-device-info';
 import {
   createContext,
   useCallback,
@@ -28,6 +29,7 @@ export type UpdateContextValue = {
   lastCheckedAt: string | null;
   error: string | null;
   installed: InstalledVersion;
+  supportedAbis: string[];
   dismissed: boolean;
   checkNow: () => Promise<void>;
   dismiss: () => void;
@@ -58,6 +60,13 @@ function errorMessage(error: unknown): string {
 
 export function UpdateProvider({ children }: PropsWithChildren) {
   const installed = useMemo(() => installedVersion(), []);
+  const [supportedAbis] = useState<string[]>(() => {
+    try {
+      return supportedAbisSync() ?? [];
+    } catch {
+      return [];
+    }
+  });
   const [status, setStatus] = useState<UpdateStatus>('idle');
   const [release, setRelease] = useState<AppRelease | null>(null);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
@@ -146,12 +155,24 @@ export function UpdateProvider({ children }: PropsWithChildren) {
       lastCheckedAt,
       error,
       installed,
+      supportedAbis,
       dismissed,
       checkNow,
       dismiss,
       restore,
     }),
-    [status, release, lastCheckedAt, error, installed, dismissed, checkNow, dismiss, restore],
+    [
+      status,
+      release,
+      lastCheckedAt,
+      error,
+      installed,
+      supportedAbis,
+      dismissed,
+      checkNow,
+      dismiss,
+      restore,
+    ],
   );
 
   return <UpdateContext value={value}>{children}</UpdateContext>;

@@ -27,6 +27,12 @@ const githubReleaseSchema = z.object({
   assets: z.array(releaseAssetSchema).max(50),
 });
 
+const apkAssetSchema = z.object({
+  name: z.string().min(1).max(200),
+  url: z.url().max(2048),
+  size: z.number().nonnegative().nullable(),
+});
+
 export const appReleaseSchema = z.object({
   version: z.string().min(1).max(40),
   buildNumber: z.number().int().positive().nullable(),
@@ -35,6 +41,7 @@ export const appReleaseSchema = z.object({
   notes: z.string().max(4000),
   pageUrl: z.url().max(2048),
   apkUrl: z.url().max(2048).nullable(),
+  apkAssets: z.array(apkAssetSchema).max(20).default([]),
   apkSizeBytes: z.number().nonnegative().nullable(),
   publishedAt: z.string().nullable(),
 });
@@ -121,7 +128,10 @@ export function parseLatestRelease(payload: unknown): AppRelease | null {
   const release = result.data;
   if (release.draft || release.prerelease) return null;
 
-  const apkAsset = release.assets.find((asset) => asset.name.toLowerCase().endsWith('.apk')) ?? null;
+  const apkAssets = release.assets
+    .filter((asset) => asset.name.toLowerCase().endsWith('.apk'))
+    .map((asset) => ({ name: asset.name, url: asset.browser_download_url, size: asset.size ?? null }));
+  const apkAsset = apkAssets[0] ?? null;
   const version =
     parseVersionName(release.tag_name, release.name ?? '') ??
     release.tag_name.replace(/^v/i, '').slice(0, 32);
@@ -133,10 +143,41 @@ export function parseLatestRelease(payload: unknown): AppRelease | null {
     title: (release.name ?? release.tag_name).slice(0, 120),
     notes: (release.body ?? '').slice(0, 4000),
     pageUrl: release.html_url,
-    apkUrl: apkAsset?.browser_download_url ?? null,
+    apkUrl: apkAsset?.url ?? null,
+    apkAssets,
     apkSizeBytes: apkAsset?.size ?? null,
     publishedAt: release.published_at ?? null,
   };
+}
+
+/**
+ * Picks the APK matching the device ABI when split APKs are published.
+ * Falls back to the first APK (universal builds, older releases).
+ */
+export function selectApkUrl(
+  release: AppRelease,
+  supportedAbis: readonly string[],
+): string | null {
+  const abis = supportedAbis.map((abi) => abi.toLowerCase());
+  const assets = release.apkAssets;
+
+  const byMarker = (marker: string) =>
+    assets.find((asset) => asset.name.toLowerCase().includes(marker))?.url ?? null;
+
+  if (abis.includes('arm64-v8a')) {
+    const arm64 = byMarker('arm64-v8a') ?? byMarker('arm64');
+    if (arm64) return arm64;
+  }
+
+  if (abis.includes('armeabi-v7a')) {
+    const arm32 = byMarker('armeabi-v7a') ?? byMarker('arm32');
+    if (arm32) return arm32;
+  }
+
+  const universal = assets.find(
+    (asset) => !/arm64|armeabi|arm32|x86/i.test(asset.name),
+  );
+  return universal?.url ?? release.apkUrl;
 }
 
 export function summarizeNotes(notes: string, limit = 400): string {

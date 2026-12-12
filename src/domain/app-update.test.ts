@@ -8,6 +8,7 @@ import {
   parseLatestRelease,
   parseStoredRelease,
   parseVersionName,
+  selectApkUrl,
   ReleaseParseError,
   summarizeNotes,
 } from '@/domain/app-update';
@@ -76,6 +77,7 @@ describe('isReleaseNewer', () => {
     notes: '',
     pageUrl: 'https://github.com/khmowais/AP2/releases/tag/v1.2.0',
     apkUrl: null,
+    apkAssets: [],
     apkSizeBytes: null,
     publishedAt: null,
   };
@@ -126,6 +128,46 @@ describe('parseLatestRelease', () => {
         ],
       }),
     ).toThrow(ReleaseParseError);
+  });
+});
+
+describe('selectApkUrl', () => {
+  const release = {
+    version: '1.2.0',
+    buildNumber: 1010,
+    tagName: 'v1.2.0-b1010',
+    title: 'v1.2.0',
+    notes: '',
+    pageUrl: 'https://github.com/khmowais/AP2/releases/tag/v1.2.0',
+    apkUrl: 'https://github.com/universal.apk',
+    apkAssets: [
+      {
+        name: 'ap2-directory-arm64-v8a-v1.2.0-b1010.apk',
+        url: 'https://github.com/arm64.apk',
+        size: 20_000_000,
+      },
+      {
+        name: 'ap2-directory-armeabi-v7a-v1.2.0-b1010.apk',
+        url: 'https://github.com/arm32.apk',
+        size: 19_000_000,
+      },
+    ],
+    apkSizeBytes: 20_000_000,
+    publishedAt: null,
+  };
+
+  it('prefers the arm64 APK on 64-bit devices', () => {
+    expect(selectApkUrl(release, ['arm64-v8a', 'armeabi-v7a'])).toBe(
+      'https://github.com/arm64.apk',
+    );
+  });
+
+  it('falls back to the 32-bit APK on older devices', () => {
+    expect(selectApkUrl(release, ['armeabi-v7a'])).toBe('https://github.com/arm32.apk');
+  });
+
+  it('falls back to the first APK when no ABI matches', () => {
+    expect(selectApkUrl(release, ['x86_64'])).toBe('https://github.com/universal.apk');
   });
 });
 

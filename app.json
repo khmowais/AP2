@@ -2,7 +2,7 @@
   "expo": {
     "name": "AP2 Directory",
     "slug": "ap2-directory",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ap2directory",
@@ -64,9 +64,9 @@
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "enableBundleCompression": true,
-            "useLegacyPackaging": true,
             "gifEnabled": false,
-            "webpEnabled": false
+            "webpEnabled": false,
+            "useLegacyPackaging": true
           }
         }
       ]
