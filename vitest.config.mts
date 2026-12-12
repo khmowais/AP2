@@ -17,6 +17,7 @@ export default defineConfig({
         'src/domain/**/*.ts',
         'src/services/csv.ts',
         'src/services/csv-import.ts',
+        'src/domain/app-update.ts',
         'src/components/map/projection.ts',
       ],
       exclude: ['src/domain/**/*.test.ts'],

@@ -10,6 +10,7 @@ import {
 
 import { OperatorRow } from '@/components/directory/operator-row';
 import { RadioMap, type OperatorSelection } from '@/components/map/radio-map';
+import { UpdateBanner } from '@/components/updates/update-banner';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -165,6 +166,8 @@ export default function MapScreen() {
         title="Map"
         subtitle={`${operators.length} ${operators.length === 1 ? 'callsign' : 'callsigns'} · ${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'} · city-level locations`}
       />
+
+      <UpdateBanner />
 
       <View style={styles.toolbar}>
         <ScrollView

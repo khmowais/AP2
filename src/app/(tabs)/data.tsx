@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Badge } from '@/components/ui/badge';
@@ -14,10 +14,12 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { appInfo } from '@/constants/config';
 import { complianceInfo } from '@/constants/compliance';
 import { Radius, Spacing } from '@/constants/theme';
+import { summarizeNotes } from '@/domain/app-update';
 import { RemoteConfigError } from '@/domain/remote-config';
 import type { ImportSummary } from '@/services/csv-import';
 import { useTheme } from '@/hooks/use-theme';
 import { useDirectory } from '@/providers/directory-provider';
+import { useUpdates } from '@/providers/update-provider';
 
 type ConfigMode = 'closed' | 'link' | 'manual';
 
@@ -56,6 +58,7 @@ function summaryLine(summary: ImportSummary): string {
 export default function DataScreen() {
   const theme = useTheme();
   const directory = useDirectory();
+  const updates = useUpdates();
 
   const [configMode, setConfigMode] = useState<ConfigMode>('closed');
   const [link, setLink] = useState('');
@@ -421,6 +424,72 @@ export default function DataScreen() {
             label="Last successful sync"
             value={formatDateTime(directory.lastSyncedAt)}
           />
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <SectionTitle title="App updates" caption="Checked at most once a day" />
+        <Card style={styles.stack}>
+          <DetailRow
+            label="Installed"
+            value={`${updates.installed.version}${
+              updates.installed.buildNumber ? ` · build ${updates.installed.buildNumber}` : ''
+            }`}
+          />
+          <DetailRow label="Last checked" value={formatDateTime(updates.lastCheckedAt)} />
+
+          {updates.status === 'available' && updates.release ? (
+            <>
+              <InfoBanner
+                tone="brand"
+                icon="download-outline"
+                title={`Version ${updates.release.version} available`}
+                message={
+                  summarizeNotes(updates.release.notes, 220) ||
+                  'A newer APK has been published on GitHub Releases.'
+                }
+              />
+              <Button
+                label="Download APK"
+                icon="download-outline"
+                onPress={() => {
+                  void Linking.openURL(updates.release?.apkUrl ?? updates.release?.pageUrl ?? '');
+                }}
+              />
+              <Button
+                label="Release page"
+                variant="secondary"
+                icon="open-outline"
+                onPress={() => {
+                  void Linking.openURL(updates.release?.pageUrl ?? '');
+                }}
+              />
+            </>
+          ) : updates.status === 'error' ? (
+            <InfoBanner
+              tone="danger"
+              icon="alert-circle-outline"
+              title="Update check failed"
+              message={updates.error ?? 'Try again later.'}
+            />
+          ) : updates.status === 'up-to-date' ? (
+            <ThemedText type="caption" themeColor="textSecondary">
+              You are on the latest published release.
+            </ThemedText>
+          ) : null}
+
+          <Button
+            label={updates.status === 'checking' ? 'Checking…' : 'Check for updates'}
+            variant="secondary"
+            loading={updates.status === 'checking'}
+            onPress={() => {
+              void updates.checkNow();
+            }}
+          />
+          <ThemedText type="caption" themeColor="textSecondary">
+            The app checks GitHub Releases on launch when the last check is older than a day. It
+            sends no identifiers and does not run in the background.
+          </ThemedText>
         </Card>
       </View>
 

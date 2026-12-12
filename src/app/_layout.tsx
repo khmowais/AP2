@@ -12,6 +12,7 @@ import { Colors } from '@/constants/theme';
 import { ActivityProvider } from '@/providers/activity-provider';
 import { DirectoryProvider } from '@/providers/directory-provider';
 import { ContactProvider } from '@/providers/contact-provider';
+import { UpdateProvider } from '@/providers/update-provider';
 
 function navigationTheme(scheme: 'light' | 'dark') {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -41,17 +42,19 @@ export default function RootLayout() {
         <DirectoryProvider>
           <ActivityProvider>
             <ContactProvider>
-              <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                  animation: 'slide_from_right',
-                }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="operator/[callsign]" />
-                <Stack.Screen name="repeater/[id]" />
-              </Stack>
+              <UpdateProvider>
+                <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                    animation: 'slide_from_right',
+                  }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="operator/[callsign]" />
+                  <Stack.Screen name="repeater/[id]" />
+                </Stack>
+              </UpdateProvider>
             </ContactProvider>
           </ActivityProvider>
         </DirectoryProvider>
