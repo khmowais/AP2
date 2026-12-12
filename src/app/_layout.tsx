@@ -1,18 +1,58 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+} from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Colors } from '@/constants/theme';
+import { ActivityProvider } from '@/providers/activity-provider';
+import { DirectoryProvider } from '@/providers/directory-provider';
 
-SplashScreen.preventAutoHideAsync();
+function navigationTheme(scheme: 'light' | 'dark') {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const colors = Colors[scheme];
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.brand,
+      background: colors.background,
+      card: colors.card,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.accent,
+    },
+  };
+}
+
+export default function RootLayout() {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const colors = Colors[scheme];
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navigationTheme(scheme)}>
+        <DirectoryProvider>
+          <ActivityProvider>
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+                animation: 'slide_from_right',
+              }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="operator/[callsign]" />
+              <Stack.Screen name="repeater/[id]" />
+            </Stack>
+          </ActivityProvider>
+        </DirectoryProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
