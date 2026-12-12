@@ -194,7 +194,11 @@ export default function SettingsScreen() {
                   : 'No callsigns on this phone'}
               </ThemedText>
               <ThemedText type="caption" themeColor="textSecondary">
-                Last updated {formatDateTime(lastSummary?.importedAt ?? directory.lastSyncedAt)}
+                {lastSummary?.importedAt ?? directory.lastSyncedAt
+                  ? `Last updated ${formatDateTime(
+                      lastSummary?.importedAt ?? directory.lastSyncedAt,
+                    )}`
+                  : 'Stored on this phone'}
               </ThemedText>
             </View>
           </View>
