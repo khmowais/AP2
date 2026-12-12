@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import urllib.request
 from pathlib import Path
 
@@ -28,7 +29,11 @@ ADM1_URL = (
 )
 
 
-def download(url: str) -> dict:
+def load_geojson(url: str, local_env: str) -> dict:
+    local_path = os.environ.get(local_env)
+    if local_path and Path(local_path).exists():
+        return json.loads(Path(local_path).read_text(encoding="utf-8"))
+
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "AP2DirectoryMapBuild/1.0 (offline map build)"},
@@ -96,13 +101,13 @@ def emit_ring(ring: list[list[float]]) -> str:
 
 
 def main() -> None:
-    adm0 = download(ADM0_URL)
-    adm1 = download(ADM1_URL)
+    adm0 = load_geojson(ADM0_URL, "AP2_ADM0_GEOJSON")
+    adm1 = load_geojson(ADM1_URL, "AP2_ADM1_GEOJSON")
 
     pakistan = adm0["features"][0]
     outline = []
     for ring in polygon_rings(pakistan["geometry"]):
-        cleaned = clean_ring(ring, tolerance=0.008)
+        cleaned = clean_ring(ring, tolerance=0.014)
         if cleaned:
             outline.append(cleaned)
 
@@ -111,7 +116,7 @@ def main() -> None:
         properties = feature["properties"]
         rings = []
         for ring in polygon_rings(feature["geometry"]):
-            cleaned = clean_ring(ring, tolerance=0.006)
+            cleaned = clean_ring(ring, tolerance=0.012)
             if cleaned:
                 rings.append(cleaned)
         if rings:

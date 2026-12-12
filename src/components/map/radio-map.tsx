@@ -2,7 +2,7 @@
 // The refs intentionally hold the latest viewport for smooth pan/pinch updates.
 /* eslint-disable react-hooks/refs */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
@@ -17,7 +17,7 @@ import { formatFrequency } from '@/domain/format';
 import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/types';
 import { ThemedText } from '@/components/themed-text';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   createProjector,
@@ -27,7 +27,7 @@ import {
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 8;
-const CLUSTER_RADIUS_PX = 38;
+const CLUSTER_RADIUS_PX = 30;
 const USER_LOCATION_COLOR = '#2F6FED';
 
 export type OperatorSelection = {
@@ -119,7 +119,11 @@ export function RadioMap({
   onSelectRepeater,
 }: RadioMapProps) {
   const theme = useTheme();
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const window = useWindowDimensions();
+  const [size, setSize] = useState(() => ({
+    width: Math.min(window.width, MaxContentWidth),
+    height: Math.max(320, window.height - 320),
+  }));
   const [viewport, setViewport] = useState<Viewport>({ scale: 1, x: 0, y: 0 });
   const [selectedClusterKey, setSelectedClusterKey] = useState<string | null>(null);
   const [selectedRepeaterId, setSelectedRepeaterId] = useState<string | null>(null);
