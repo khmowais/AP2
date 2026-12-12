@@ -171,8 +171,7 @@ export default function OperatorScreen() {
             <DetailRow label="Straight-line distance" value={formatDistanceKm(distanceKm)} />
           ) : null}
           <ThemedText type="caption" themeColor="textSecondary">
-            City-level only. This is not a precise station location and must not be used for
-            navigation or emergencies.
+            City-level only. Not for navigation or emergencies.
           </ThemedText>
         </Card>
       </View>

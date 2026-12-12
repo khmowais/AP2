@@ -164,7 +164,7 @@ export default function MapScreen() {
       <Header
         eyebrow="AP2 Directory · Pakistan"
         title="Map"
-        subtitle={`${operators.length} ${operators.length === 1 ? 'callsign' : 'callsigns'} · ${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'} · city-level locations`}
+        subtitle={`${operators.length} ${operators.length === 1 ? 'callsign' : 'callsigns'} · ${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'}`}
       />
 
       <UpdateBanner />
@@ -353,8 +353,7 @@ export default function MapScreen() {
               <Icon name="database-outline" size={22} color={theme.textSecondary} />
               <ThemedText type="subheading">No directory data</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.emptyMessage}>
-                Import a CSV or configure the private remote source. The app ships with no operator
-                or repeater records.
+                Import a CSV or connect the private data source to get started.
               </ThemedText>
               <Button
                 label="Open data settings"

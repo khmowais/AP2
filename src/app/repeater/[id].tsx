@@ -113,7 +113,7 @@ export default function RepeaterScreen() {
             tone="warning"
             icon="alert-circle-outline"
             title="Unverified public listing"
-            message="Frequency, tone and status have not been confirmed by PARS or the repeater keeper. Verify before programming a radio or relying on this repeater."
+            message="Unconfirmed by PARS or the keeper. Verify before programming a radio."
           />
         </View>
       ) : null}

@@ -53,6 +53,7 @@ export default function RootLayout() {
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="operator/[callsign]" />
                   <Stack.Screen name="repeater/[id]" />
+                <Stack.Screen name="about" />
                 </Stack>
               </UpdateProvider>
             </ContactProvider>

@@ -50,7 +50,7 @@ export default function RepeatersScreen() {
       <Header
         eyebrow="Repeaters"
         title="Pakistan repeater directory"
-        subtitle={`${repeaters.length} public ${repeaters.length === 1 ? 'listing' : 'listings'} · frequencies and tones`}
+        subtitle={`${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'} · offline`}
       />
 
       <LiveStatusLine />

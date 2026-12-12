@@ -1,6 +1,16 @@
-import * as WebBrowser from 'expo-web-browser';
+import { router } from 'expo-router';
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { useState } from 'react';
-import { Linking, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Badge } from '@/components/ui/badge';
@@ -12,19 +22,19 @@ import { InfoBanner } from '@/components/ui/info-banner';
 import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
 import { appInfo } from '@/constants/config';
-import { complianceInfo } from '@/constants/compliance';
 import { Radius, Spacing } from '@/constants/theme';
-import { summarizeNotes } from '@/domain/app-update';
+import { selectApkUrl, summarizeNotes } from '@/domain/app-update';
 import { RemoteConfigError } from '@/domain/remote-config';
 import type { ImportSummary } from '@/services/csv-import';
 import { useTheme } from '@/hooks/use-theme';
 import { useDirectory } from '@/providers/directory-provider';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUpdates } from '@/providers/update-provider';
 
-type ConfigMode = 'closed' | 'link' | 'manual';
+type ConfigMode = 'link' | 'manual';
 
 function formatDateTime(isoTimestamp: string | null | undefined): string {
-  if (!isoTimestamp) return 'Not yet';
+  if (!isoTimestamp) return 'Never';
   const date = new Date(isoTimestamp);
   if (Number.isNaN(date.getTime())) return 'Unknown';
   return new Intl.DateTimeFormat('en-PK', {
@@ -33,103 +43,86 @@ function formatDateTime(isoTimestamp: string | null | undefined): string {
   }).format(date);
 }
 
-function storageLabel(kind: 'keystore' | 'web-preview' | 'unavailable'): string {
-  switch (kind) {
-    case 'keystore':
-      return 'Android Keystore';
-    case 'web-preview':
-      return 'Browser storage (preview only)';
-    default:
-      return 'Unavailable';
-  }
-}
-
-function plural(count: number, singular: string, pluralForm?: string): string {
-  return `${count} ${count === 1 ? singular : pluralForm ?? `${singular}s`}`;
-}
-
 function summaryLine(summary: ImportSummary): string {
   const parts = [`${summary.added} added`, `${summary.updated} updated`];
-  if (summary.duplicates > 0) parts.push(`${summary.duplicates} duplicate`);
   if (summary.skipped > 0) parts.push(`${summary.skipped} skipped`);
   return parts.join(' · ');
 }
 
 export default function DataScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const directory = useDirectory();
   const updates = useUpdates();
 
-  const [configMode, setConfigMode] = useState<ConfigMode>('closed');
+  const [configOpen, setConfigOpen] = useState(false);
+  const [mode, setMode] = useState<ConfigMode>('link');
   const [link, setLink] = useState('');
   const [endpoint, setEndpoint] = useState('');
   const [token, setToken] = useState('');
   const [label, setLabel] = useState('');
   const [configError, setConfigError] = useState<string | null>(null);
-  const [configNotice, setConfigNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const showConfigInput = configMode !== 'closed' || directory.remote === null;
-
-  const resetConfigForm = () => {
-    setLink('');
-    setEndpoint('');
-    setToken('');
-    setLabel('');
+  const closeConfig = () => {
+    setConfigOpen(false);
     setConfigError(null);
+    setConfirmClear(false);
   };
 
-  const handleApplyLink = async () => {
+  const applyLink = async () => {
     setConfigError(null);
-    setConfigNotice(null);
     try {
       await directory.applyConfigLink(link);
-      setConfigNotice('Remote data source saved. Tap “Download / update” to fetch the CSV.');
-      resetConfigForm();
-      setConfigMode('closed');
+      setLink('');
+      closeConfig();
+      setNotice('Remote source saved. Tap Update data.');
     } catch (error) {
       setConfigError(
         error instanceof RemoteConfigError
           ? error.message
-          : 'That configuration link could not be applied.',
+          : 'That link could not be applied.',
       );
     }
   };
 
-  const handleApplyManual = async () => {
+  const applyManual = async () => {
     setConfigError(null);
-    setConfigNotice(null);
     try {
       await directory.saveManualConfig({
         endpoint,
         token,
         label: label.trim() || 'Remote data source',
       });
-      setConfigNotice('Remote data source saved. Tap “Download / update” to fetch the CSV.');
-      resetConfigForm();
-      setConfigMode('closed');
+      setEndpoint('');
+      setToken('');
+      setLabel('');
+      closeConfig();
+      setNotice('Remote source saved. Tap Update data.');
     } catch (error) {
       setConfigError(
         error instanceof RemoteConfigError
           ? error.message
-          : 'Those details could not be saved. Check the endpoint and token.',
+          : 'Check the endpoint and token.',
       );
     }
   };
 
-  const handleImportFile = async () => {
+  const importFile = async () => {
     setActionError(null);
+    setNotice(null);
     try {
-      const summary = await directory.importFromFile();
-      if (summary) setConfigNotice(null);
+      await directory.importFromFile();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'The CSV could not be imported.');
     }
   };
 
-  const handleDownload = async () => {
+  const updateRemote = async () => {
     setActionError(null);
+    setNotice(null);
     try {
       await directory.refreshRemote();
     } catch (error) {
@@ -137,16 +130,16 @@ export default function DataScreen() {
     }
   };
 
-  const handleClearRemote = async () => {
-    setActionError(null);
+  const clearRemote = async () => {
     await directory.clearRemoteConfig();
     setConfirmClear(false);
-    setConfigNotice('Remote configuration cleared.');
-    resetConfigForm();
-    setConfigMode('closed');
+    closeConfig();
+    setNotice('Remote source removed.');
   };
 
   const lastSummary = directory.lastSummary;
+  const remote = directory.remote;
+  const hasUpdate = updates.status === 'available' && updates.release;
 
   return (
     <Screen scroll contentContainerStyle={styles.content}>
@@ -154,409 +147,348 @@ export default function DataScreen() {
         eyebrow="Settings"
         title="Data"
         subtitle={
-          directory.isHydrating
-            ? 'Restoring saved data…'
-            : directory.hasData
-              ? `${plural(directory.operators.length, 'operator')} · ${plural(
-                  directory.repeaters.length,
-                  'repeater',
-                )} on this device`
-              : 'No directory loaded yet'
+          directory.hasData
+            ? `${directory.operators.length} operators · ${directory.repeaters.length} repeaters`
+            : 'No directory loaded'
         }
         action={
-          directory.hasData ? (
-            <Badge label="Imported" tone="success" />
-          ) : (
-            <Badge label="Empty" tone="warning" />
-          )
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="About and credits"
+            hitSlop={8}
+            onPress={() => router.push('/about')}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <ThemedText type="caption" themeColor="brand">
+              About
+            </ThemedText>
+          </Pressable>
         }
       />
 
-      {!directory.isHydrating && !directory.hasData ? (
+      {!directory.hasData ? (
         <View style={styles.section}>
           <InfoBanner
             tone="brand"
             icon="download-outline"
-            title="The app ships without directory data"
-            message="Import a CSV from phone storage, or apply the private configuration link to download the latest file. Nothing here is bundled into the APK."
+            title="Import or connect a data source"
+            message="CSV from phone storage or the private remote source."
           />
         </View>
       ) : null}
 
-      {directory.syncError || actionError ? (
+      {actionError || directory.syncError ? (
         <View style={styles.section}>
           <InfoBanner
             tone="danger"
             icon="alert-circle-outline"
-            title="Last action failed"
+            title="Something failed"
             message={actionError ?? directory.syncError ?? 'Unknown error'}
           />
         </View>
       ) : null}
 
-      {configNotice ? (
+      {notice ? (
         <View style={styles.section}>
-          <InfoBanner tone="success" icon="checkmark" title="Saved" message={configNotice} />
+          <InfoBanner tone="success" icon="checkmark" title="Saved" message={notice} />
         </View>
       ) : null}
 
       <View style={styles.section}>
-        <SectionTitle title="Import from phone" caption="Local CSV file" />
-        <Card style={styles.stack}>
+        <View style={styles.actions}>
           <Button
-            label={directory.isImporting ? 'Importing…' : 'Choose CSV file'}
+            label={directory.isImporting ? 'Importing…' : 'Import CSV'}
             icon="upload-outline"
+            variant="secondary"
             loading={directory.isImporting}
             onPress={() => {
-              void handleImportFile();
+              void importFile();
             }}
+            style={styles.action}
           />
-          <ThemedText type="caption" themeColor="textSecondary">
-            One CSV containing operator and repeater rows. Up to 5 MB. Valid rows are merged into
-            the current directory; invalid rows are reported and skipped.
-          </ThemedText>
-          {lastSummary ? (
-            <View style={[styles.summary, { borderTopColor: theme.border }]}>
-              <View style={styles.summaryRow}>
-                <Badge label={lastSummary.kind === 'remote' ? 'Remote' : 'Phone'} tone="neutral" />
-                <ThemedText type="smallBold" style={styles.flex}>
-                  {lastSummary.origin}
-                </ThemedText>
-                <ThemedText type="caption" themeColor="textSecondary">
-                  {formatDateTime(lastSummary.importedAt)}
-                </ThemedText>
-              </View>
-              <ThemedText type="caption" themeColor="textSecondary">
-                {summaryLine(lastSummary)} · {lastSummary.totalRows} rows read
+          <Button
+            label={directory.isSyncing ? 'Updating…' : 'Update data'}
+            icon="download-outline"
+            loading={directory.isSyncing}
+            disabled={!directory.canDownloadRemote}
+            onPress={() => {
+              void updateRemote();
+            }}
+            style={styles.action}
+          />
+        </View>
+
+        <Card style={styles.remoteCard}>
+          <View style={styles.row}>
+            <Icon
+              name={remote ? 'cloud-done-outline' : 'cloud-offline-outline'}
+              size={17}
+              color={remote ? theme.success : theme.textSecondary}
+            />
+            <View style={styles.flex}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                {remote?.label ?? 'No remote source'}
               </ThemedText>
-              {lastSummary.issues.length > 0 ? (
-                <View style={styles.issueList}>
-                  <ThemedText type="label" themeColor="warning">
-                    Skipped rows
-                  </ThemedText>
-                  {lastSummary.issues.slice(0, 8).map((issue) => (
-                    <ThemedText
-                      key={`${issue.line}-${issue.message}`}
-                      type="caption"
-                      themeColor="textSecondary">
-                      Line {issue.line}: {issue.message}
-                    </ThemedText>
-                  ))}
-                  {lastSummary.issues.length > 8 ? (
-                    <ThemedText type="caption" themeColor="textSecondary">
-                      +{lastSummary.issues.length - 8} more
-                    </ThemedText>
-                  ) : null}
-                </View>
-              ) : null}
+              <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                {remote ? remote.host : 'Apply the private configuration link'}
+              </ThemedText>
             </View>
+            <Button
+              label={remote ? 'Manage' : 'Set up'}
+              variant="ghost"
+              onPress={() => {
+                setConfigError(null);
+                setConfigOpen(true);
+              }}
+              style={styles.smallButton}
+            />
+          </View>
+          {remote ? (
+            <ThemedText type="caption" themeColor="textSecondary">
+              Token {remote.tokenMasked ?? 'missing'} · {remote.tokenStorage === 'keystore'
+                ? 'Keystore'
+                : 'stored'}
+            </ThemedText>
           ) : null}
         </Card>
-      </View>
 
-      <View style={styles.section}>
-        <SectionTitle title="Remote data source" caption="Cloudflare Worker + private KV store" />
-
-        {directory.remote ? (
-          <Card style={styles.stack}>
-            <View style={styles.statusRow}>
-              <Icon name="cloud-done-outline" size={17} color={theme.success} />
-              <ThemedText type="smallBold" style={styles.flex}>
-                {directory.remote.label}
+        {lastSummary ? (
+          <Card style={styles.summaryCard}>
+            <View style={styles.row}>
+              <Badge label={lastSummary.kind === 'remote' ? 'Remote' : 'Phone'} tone="neutral" />
+              <ThemedText type="caption" themeColor="textSecondary" style={styles.flex}>
+                {summaryLine(lastSummary)} · {formatDateTime(lastSummary.importedAt)}
               </ThemedText>
-              <Badge
-                label={directory.remote.tokenMasked ? 'Configured' : 'Token missing'}
-                tone={directory.remote.tokenMasked ? 'success' : 'warning'}
-              />
             </View>
-
-            <DetailRow label="Endpoint" value={directory.remote.host} mono />
-            <DetailRow
-              label="Token"
-              value={`${directory.remote.tokenMasked ?? 'Not stored'} · ${storageLabel(
-                directory.remote.tokenStorage,
-              )}`}
-              mono
-            />
-            <DetailRow
-              label="Last successful sync"
-              value={formatDateTime(directory.lastSyncedAt)}
-            />
-            {directory.lastSyncOrigin ? (
-              <DetailRow label="Imported from" value={directory.lastSyncOrigin} />
-            ) : null}
-
-            <Button
-              label={directory.isSyncing ? 'Downloading…' : 'Download / update data'}
-              icon="download-outline"
-              loading={directory.isSyncing}
-              disabled={!directory.canDownloadRemote}
-              onPress={() => {
-                void handleDownload();
-              }}
-            />
-
-            <View style={styles.inlineActions}>
-              <Button
-                label="Replace configuration"
-                variant="secondary"
-                icon="link-outline"
-                onPress={() => {
-                  resetConfigForm();
-                  setConfigMode(configMode === 'closed' ? 'link' : 'closed');
-                }}
-                style={styles.flex}
-              />
-              <Button
-                label={confirmClear ? 'Confirm clear' : 'Clear'}
-                variant="secondary"
-                icon="trash-outline"
-                onPress={() => {
-                  if (confirmClear) {
-                    void handleClearRemote();
-                  } else {
-                    setConfirmClear(true);
-                  }
-                }}
-                style={styles.flex}
-              />
-            </View>
-            {confirmClear ? (
-              <ThemedText type="caption" themeColor="danger">
-                Clearing removes the endpoint and the token from this device. Imported records stay.
+            {lastSummary.issues.length > 0 ? (
+              <ThemedText type="caption" themeColor="warning" numberOfLines={2}>
+                {lastSummary.issues.length} row
+                {lastSummary.issues.length === 1 ? '' : 's'} skipped · line{' '}
+                {lastSummary.issues[0].line}: {lastSummary.issues[0].message}
               </ThemedText>
             ) : null}
-          </Card>
-        ) : (
-          <Card style={styles.stack}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Apply the private configuration link you received. It contains the endpoint and the
-              shared access token.
-            </ThemedText>
-          </Card>
-        )}
-
-        {showConfigInput ? (
-          <Card style={[styles.stack, styles.configCard]}>
-            <View style={styles.inlineActions}>
-              <Button
-                label="Paste link"
-                variant={configMode === 'manual' ? 'secondary' : 'primary'}
-                onPress={() => setConfigMode('link')}
-                style={styles.flex}
-              />
-              <Button
-                label="Enter manually"
-                variant={configMode === 'manual' ? 'primary' : 'secondary'}
-                onPress={() => setConfigMode('manual')}
-                style={styles.flex}
-              />
-            </View>
-
-            {configMode === 'manual' ? (
-              <>
-                <Field
-                  label="Endpoint URL"
-                  value={endpoint}
-                  onChangeText={setEndpoint}
-                  placeholder="https://data.example.org/ap2/directory.csv"
-                  keyboardType="url"
-                  autoCapitalize="none"
-                />
-                <Field
-                  label="Access token"
-                  value={token}
-                  onChangeText={setToken}
-                  placeholder="Shared Worker secret"
-                  secureTextEntry
-                  autoCapitalize="none"
-                />
-                <Field
-                  label="Label (optional)"
-                  value={label}
-                  onChangeText={setLabel}
-                  placeholder="AP2 Directory"
-                />
-                <Button label="Save configuration" onPress={() => void handleApplyManual()} />
-              </>
-            ) : (
-              <>
-                <Field
-                  label="Configuration link"
-                  value={link}
-                  onChangeText={setLink}
-                  placeholder="https://…/setup#… or ap2directory://configure#…"
-                  autoCapitalize="none"
-                  multiline
-                />
-                <Button
-                  label="Apply configuration link"
-                  onPress={() => void handleApplyLink()}
-                  disabled={link.trim().length === 0}
-                />
-              </>
-            )}
-
-            {configError ? (
-              <ThemedText type="caption" themeColor="danger">
-                {configError}
-              </ThemedText>
-            ) : null}
-            <ThemedText type="caption" themeColor="textSecondary">
-              The token is stored with the device keystore where available and never bundled in the
-              APK. Applying a new link replaces the previous configuration.
-            </ThemedText>
           </Card>
         ) : null}
       </View>
 
       <View style={styles.section}>
-        <SectionTitle title="This device" caption={appInfo.name} />
+        <SectionTitle title="Updates" />
         <Card style={styles.stack}>
-          <DetailRow label="Dataset" value={directory.hasData ? directory.dataset.version : 'empty'} />
-          {directory.hasData ? (
-            <DetailRow label="Generated" value={formatDateTime(directory.dataset.generatedAt)} />
-          ) : null}
-          <DetailRow label="Operators" value={String(directory.operators.length)} mono />
-          <DetailRow label="Repeaters" value={String(directory.repeaters.length)} mono />
-          <DetailRow label="App version" value={appInfo.version} />
-          <DetailRow
-            label="Last successful sync"
-            value={formatDateTime(directory.lastSyncedAt)}
-          />
-        </Card>
-      </View>
+          <View style={styles.row}>
+            <ThemedText type="caption" themeColor="textSecondary" style={styles.flex}>
+              Version {updates.installed.version}
+              {updates.installed.buildNumber ? ` · build ${updates.installed.buildNumber}` : ''}
+            </ThemedText>
+            <Button
+              label={updates.status === 'checking' ? 'Checking…' : 'Check'}
+              variant="ghost"
+              loading={updates.status === 'checking'}
+              onPress={() => {
+                void updates.checkNow();
+              }}
+              style={styles.smallButton}
+            />
+          </View>
 
-      <View style={styles.section}>
-        <SectionTitle title="App updates" caption="Checked at most once a day" />
-        <Card style={styles.stack}>
-          <DetailRow
-            label="Installed"
-            value={`${updates.installed.version}${
-              updates.installed.buildNumber ? ` · build ${updates.installed.buildNumber}` : ''
-            }`}
-          />
-          <DetailRow label="Last checked" value={formatDateTime(updates.lastCheckedAt)} />
-
-          {updates.status === 'available' && updates.release ? (
+          {hasUpdate && updates.release ? (
             <>
-              <InfoBanner
-                tone="brand"
-                icon="download-outline"
-                title={`Version ${updates.release.version} available`}
-                message={
-                  summarizeNotes(updates.release.notes, 220) ||
-                  'A newer APK has been published on GitHub Releases.'
-                }
-              />
+              <ThemedText type="smallBold">
+                Version {updates.release.version} available
+              </ThemedText>
+              {updates.release.notes ? (
+                <ThemedText type="caption" themeColor="textSecondary" numberOfLines={2}>
+                  {summarizeNotes(updates.release.notes, 160)}
+                </ThemedText>
+              ) : null}
               <Button
                 label="Download APK"
                 icon="download-outline"
                 onPress={() => {
-                  void Linking.openURL(updates.release?.apkUrl ?? updates.release?.pageUrl ?? '');
-                }}
-              />
-              <Button
-                label="Release page"
-                variant="secondary"
-                icon="open-outline"
-                onPress={() => {
-                  void Linking.openURL(updates.release?.pageUrl ?? '');
+                  const release = updates.release;
+                  if (!release) return;
+                  void Linking.openURL(
+                    selectApkUrl(release, updates.supportedAbis) ?? release.pageUrl,
+                  );
                 }}
               />
             </>
           ) : updates.status === 'error' ? (
-            <InfoBanner
-              tone="danger"
-              icon="alert-circle-outline"
-              title="Update check failed"
-              message={updates.error ?? 'Try again later.'}
-            />
+            <ThemedText type="caption" themeColor="danger">
+              {updates.error ?? 'Update check failed.'}
+            </ThemedText>
           ) : updates.status === 'up-to-date' ? (
             <ThemedText type="caption" themeColor="textSecondary">
-              You are on the latest published release.
+              Up to date · checked {formatDateTime(updates.lastCheckedAt)}
             </ThemedText>
-          ) : null}
-
-          <Button
-            label={updates.status === 'checking' ? 'Checking…' : 'Check for updates'}
-            variant="secondary"
-            loading={updates.status === 'checking'}
-            onPress={() => {
-              void updates.checkNow();
-            }}
-          />
-          <ThemedText type="caption" themeColor="textSecondary">
-            The app checks GitHub Releases on launch when the last check is older than a day. It
-            sends no identifiers and does not run in the background.
-          </ThemedText>
+          ) : (
+            <ThemedText type="caption" themeColor="textSecondary">
+              Checked once a day when the app opens.
+            </ThemedText>
+          )}
         </Card>
       </View>
 
       <View style={styles.section}>
-        <SectionTitle title="Privacy" caption="Kept on this device" />
-        <ThemedText type="small" themeColor="textSecondary">
-          {complianceInfo.privacy}
-        </ThemedText>
-        <ThemedText type="caption" themeColor="textSecondary">
-          {complianceInfo.contactConsent.policy}
-        </ThemedText>
+        <SectionTitle title="This device" />
+        <Card style={styles.stack}>
+          <DetailRow label="Operators" value={String(directory.operators.length)} mono />
+          <DetailRow label="Repeaters" value={String(directory.repeaters.length)} mono />
+          <DetailRow label="Dataset" value={directory.hasData ? directory.dataset.version : 'empty'} />
+          <DetailRow label="Last sync" value={formatDateTime(directory.lastSyncedAt)} />
+          <DetailRow label="App" value={appInfo.version} />
+        </Card>
       </View>
 
       <View style={styles.section}>
-        <SectionTitle title="Map & accuracy" />
-        <ThemedText type="small" themeColor="textSecondary">
-          {appInfo.mapAttribution}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Locations are city-level approximations from the imported CSV. They are not precise
-          station coordinates and must not be used for emergency dispatch or navigation.
-        </ThemedText>
-        <ThemedText type="caption" themeColor="textSecondary">
-          Peak heights come from OpenStreetMap (ODbL) and may be approximate. Maidenhead locators
-          and the grid overlay are computed on the device.
-        </ThemedText>
-        <View style={styles.footerLinks}>
-          <ThemedText
-            type="caption"
-            themeColor="brand"
-            onPress={() => {
-              void WebBrowser.openBrowserAsync('https://github.com/khmowais/AP2');
-            }}>
-            Project source
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="About and credits"
+          onPress={() => router.push('/about')}
+          style={({ pressed }) => [styles.aboutRow, pressed && styles.pressed]}>
+          <Icon name="information-circle-outline" size={17} color={theme.textSecondary} />
+          <ThemedText type="small" style={styles.flex}>
+            About, credits & privacy
           </ThemedText>
-          <ThemedText type="caption" themeColor="textSecondary">
-            Made for the Pakistani amateur radio community. 73.
+          <ThemedText type="default" themeColor="textSecondary">
+            ›
           </ThemedText>
-        </View>
+        </Pressable>
       </View>
+
+      <Modal
+        visible={configOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={closeConfig}
+        accessibilityViewIsModal>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close remote source settings"
+            onPress={closeConfig}
+            style={styles.backdrop}
+          />
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+                paddingBottom: Math.max(insets.bottom, Spacing.three),
+              },
+            ]}>
+            <View style={styles.sheetHeader}>
+              <ThemedText type="subheading">Remote source</ThemedText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close remote source settings"
+                hitSlop={10}
+                onPress={closeConfig}>
+                <Icon name="close" size={19} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.sheetContent}>
+              <View style={styles.segment}>
+                <Button
+                  label="Paste link"
+                  variant={mode === 'link' ? 'primary' : 'secondary'}
+                  onPress={() => setMode('link')}
+                  style={styles.flex}
+                />
+                <Button
+                  label="Manual"
+                  variant={mode === 'manual' ? 'primary' : 'secondary'}
+                  onPress={() => setMode('manual')}
+                  style={styles.flex}
+                />
+              </View>
+
+              {mode === 'manual' ? (
+                <>
+                  <Field
+                    label="Endpoint"
+                    value={endpoint}
+                    onChangeText={setEndpoint}
+                    placeholder="https://…/directory.csv"
+                    keyboardType="url"
+                  />
+                  <Field
+                    label="Token"
+                    value={token}
+                    onChangeText={setToken}
+                    placeholder="Shared Worker secret"
+                    secureTextEntry
+                  />
+                  <Field
+                    label="Label"
+                    value={label}
+                    onChangeText={setLabel}
+                    placeholder="AP2 Directory"
+                  />
+                </>
+              ) : (
+                <Field
+                  label="Configuration link"
+                  value={link}
+                  onChangeText={setLink}
+                  placeholder="https://…/setup#…"
+                  multiline
+                />
+              )}
+
+              {configError ? (
+                <ThemedText type="caption" themeColor="danger">
+                  {configError}
+                </ThemedText>
+              ) : null}
+            </ScrollView>
+
+            <View style={styles.sheetFooter}>
+              <Button
+                label="Save"
+                onPress={() => {
+                  void (mode === 'link' ? applyLink() : applyManual());
+                }}
+                disabled={mode === 'link' ? link.trim().length === 0 : !endpoint || !token}
+              />
+              {remote ? (
+                <Button
+                  label={confirmClear ? 'Confirm remove' : 'Remove remote source'}
+                  variant="ghost"
+                  onPress={() => {
+                    if (confirmClear) {
+                      void clearRemote();
+                    } else {
+                      setConfirmClear(true);
+                    }
+                  }}
+                />
+              ) : null}
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 }
 
 function DetailRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <View style={styles.detailRow}>
+    <View style={styles.row}>
       <ThemedText type="caption" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <ThemedText type={mono ? 'code' : 'small'} style={styles.detailValue} numberOfLines={2}>
+      <ThemedText type={mono ? 'code' : 'small'} style={styles.value} numberOfLines={1}>
         {value}
       </ThemedText>
     </View>
   );
 }
-
-type FieldProps = {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder?: string;
-  secureTextEntry?: boolean;
-  autoCapitalize?: 'none' | 'sentences';
-  keyboardType?: 'default' | 'url';
-  multiline?: boolean;
-};
 
 function Field({
   label,
@@ -564,10 +496,17 @@ function Field({
   onChangeText,
   placeholder,
   secureTextEntry = false,
-  autoCapitalize = 'none',
   keyboardType = 'default',
   multiline = false,
-}: FieldProps) {
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder?: string;
+  secureTextEntry?: boolean;
+  keyboardType?: 'default' | 'url';
+  multiline?: boolean;
+}) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
@@ -580,7 +519,7 @@ function Field({
         placeholder={placeholder}
         placeholderTextColor={theme.textSecondary}
         secureTextEntry={secureTextEntry}
-        autoCapitalize={autoCapitalize}
+        autoCapitalize="none"
         autoCorrect={false}
         keyboardType={keyboardType}
         multiline={multiline}
@@ -588,7 +527,11 @@ function Field({
         style={[
           styles.input,
           multiline && styles.inputMultiline,
-          { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement },
+          {
+            color: theme.text,
+            borderColor: theme.border,
+            backgroundColor: theme.backgroundElement,
+          },
         ]}
       />
     </View>
@@ -604,49 +547,89 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
   },
-  stack: {
-    gap: Spacing.two,
-  },
-  configCard: {
-    marginTop: Spacing.two,
-  },
-  summary: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: Spacing.two,
-    gap: 4,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  issueList: {
-    gap: 2,
-    paddingTop: 2,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  inlineActions: {
+  actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
-  flex: {
+  action: {
     flexGrow: 1,
-    flexBasis: 120,
+    flexBasis: 140,
   },
-  detailRow: {
+  remoteCard: {
+    gap: Spacing.one,
+  },
+  row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
+    alignItems: 'center',
+    gap: Spacing.two,
   },
-  detailValue: {
+  flex: {
+    flex: 1,
+  },
+  smallButton: {
+    minHeight: 34,
+    paddingHorizontal: Spacing.two,
+  },
+  summaryCard: {
+    gap: Spacing.one,
+  },
+  stack: {
+    gap: Spacing.one,
+  },
+  value: {
     flex: 1,
     textAlign: 'right',
+  },
+  aboutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  modalRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(0,0,0,0.36)',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    maxHeight: '88%',
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.two,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  sheetContent: {
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.two,
+  },
+  segment: {
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   field: {
     gap: 4,
@@ -660,11 +643,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   inputMultiline: {
-    minHeight: 64,
+    minHeight: 62,
     textAlignVertical: 'top',
   },
-  footerLinks: {
-    gap: 4,
+  sheetFooter: {
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(127,127,127,0.2)',
   },
 });
