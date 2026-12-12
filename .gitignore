@@ -1,4 +1,7 @@
+
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+/
 
 # dependencies
 node_modules/
@@ -31,7 +34,14 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+
+# test and build reports
+coverage/
+playwright-report/
+test-results/
 
 # typescript
 *.tsbuildinfo
@@ -41,3 +51,8 @@ example
 # generated native folders
 /ios
 /android
+
+# Private operator and repeater data (never commit)
+/data/source/pakhams_data.csv
+/data/source/repeaters.json
+/src/data/dataset.json
