@@ -93,7 +93,7 @@ Test on at least one low-end Android device or emulator:
 - [ ] Map pins, clusters, zoom and reset work with imported data.
 - [ ] Contours stay aligned while panning and zooming; no grid or peak overlays are present.
 - [ ] Map is usable in dark mode and with the device offline (airplane mode).
-- [ ] The staging APK installs and opens without a Metro server; the correct ABI APK is under ~18 MB
+- [ ] The staging APK installs and opens without a Metro server; the correct ABI APK is under ~16 MB
       and the installed app is around 37 MB.
 - [ ] Repeaters list and detail show frequencies, tones and live states correctly.
 - [ ] Settings shows directory status, offline-map status, manual update check and import summaries.
