@@ -29,7 +29,6 @@ import {
   contourIntervalForScale,
   contourLabelsForInterval,
   contourLevelsForInterval,
-  type TerrainLayer,
 } from '@/data/map/terrain';
 import { clusterScreenPoints, type ScreenCluster } from '@/domain/clusters';
 import { findRepeaterActivity } from '@/domain/activity';
@@ -44,6 +43,7 @@ import {
   createProjector,
   projectOutline,
   projectProvinces,
+  projectTerrainBox,
 } from '@/components/map/projection';
 
 const MIN_SCALE = 1;
@@ -213,29 +213,13 @@ export function RadioMap({
     };
   }, [projector, size.width, size.height]);
 
-  const layerBoxes = useMemo(() => {
-    const projectLayer = (layer: TerrainLayer) => {
-      const northWest = projector.project({
-        latitude: layer.bounds.maxLatitude,
-        longitude: layer.bounds.minLongitude,
-      });
-      const southEast = projector.project({
-        latitude: layer.bounds.minLatitude,
-        longitude: layer.bounds.maxLongitude,
-      });
-      return {
-        x: northWest.x,
-        y: northWest.y,
-        width: southEast.x - northWest.x,
-        height: southEast.y - northWest.y,
-      };
-    };
-
-    return {
-      overview: projectLayer(TERRAIN_OVERVIEW),
-      detail: projectLayer(TERRAIN_DETAIL),
-    };
-  }, [projector]);
+  const layerBoxes = useMemo(
+    () => ({
+      overview: projectTerrainBox(projector.project, TERRAIN_OVERVIEW),
+      detail: projectTerrainBox(projector.project, TERRAIN_DETAIL),
+    }),
+    [projector],
+  );
 
   // The detailed raster is only mounted when it can cover the whole viewport.
   // That keeps only one terrain bitmap decoded on low-memory phones and avoids

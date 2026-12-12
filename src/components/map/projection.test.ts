@@ -5,9 +5,11 @@ import {
   mercatorY,
   projectOutline,
   projectProvinces,
+  projectTerrainBox,
   ringToPath,
 } from '@/components/map/projection';
 import { PAKISTAN_BOUNDS, PAKISTAN_PROVINCES } from '@/data/map/pakistan-geometry';
+import { TERRAIN_DETAIL, TERRAIN_OVERVIEW } from '@/data/map/terrain';
 
 const BOUNDS = {
   minLatitude: 23.8,
@@ -60,6 +62,29 @@ describe('createProjector', () => {
     const islamabad = projector.project({ latitude: 33.69, longitude: 73.06 });
     expect(islamabad.x).toBeGreaterThan(200);
     expect(islamabad.y).toBeLessThan(200);
+  });
+});
+
+describe('terrain projection', () => {
+  const projector = createProjector(400, 600, PAKISTAN_BOUNDS);
+
+  it('matches each contour asset aspect ratio', () => {
+    for (const layer of [TERRAIN_OVERVIEW, TERRAIN_DETAIL]) {
+      const box = projectTerrainBox(projector.project, layer);
+      expect(box.width / box.height).toBeCloseTo(
+        layer.contours.width / layer.contours.height,
+        3,
+      );
+    }
+  });
+
+  it('places the detailed layer inside the overview layer', () => {
+    const overview = projectTerrainBox(projector.project, TERRAIN_OVERVIEW);
+    const detail = projectTerrainBox(projector.project, TERRAIN_DETAIL);
+    expect(detail.x).toBeGreaterThan(overview.x);
+    expect(detail.y).toBeGreaterThan(overview.y);
+    expect(detail.x + detail.width).toBeLessThan(overview.x + overview.width);
+    expect(detail.y + detail.height).toBeLessThan(overview.y + overview.height);
   });
 });
 

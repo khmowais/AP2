@@ -1,5 +1,6 @@
 import type { Coordinate } from '@/domain/types';
 import type { LonLat, MapProvince } from '@/data/map/pakistan-geometry';
+import type { TerrainLayer } from '@/data/map/terrain';
 
 export type MapBounds = {
   minLongitude: number;
@@ -71,6 +72,38 @@ export function ringToPath(
 
   commands.push('Z');
   return commands.join(' ');
+}
+
+export type ProjectedBox = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/**
+ * Projects a terrain layer's geographic bounds into map content coordinates.
+ * The raster placement and contour transform both come from this box, so they
+ * cannot drift apart when the projection or layer bounds change.
+ */
+export function projectTerrainBox(
+  project: Projector['project'],
+  layer: Pick<TerrainLayer, 'bounds'>,
+): ProjectedBox {
+  const northWest = project({
+    latitude: layer.bounds.maxLatitude,
+    longitude: layer.bounds.minLongitude,
+  });
+  const southEast = project({
+    latitude: layer.bounds.minLatitude,
+    longitude: layer.bounds.maxLongitude,
+  });
+  return {
+    x: northWest.x,
+    y: northWest.y,
+    width: southEast.x - northWest.x,
+    height: southEast.y - northWest.y,
+  };
 }
 
 export type ProjectedProvince = {
