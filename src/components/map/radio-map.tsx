@@ -134,18 +134,53 @@ export function RadioMap({
   const [selectedRepeaterId, setSelectedRepeaterId] = useState<string | null>(null);
   const viewportRef = useRef(viewport);
   const gestureStartRef = useRef<Viewport>(viewport);
+  const pendingViewportRef = useRef<Viewport | null>(null);
+  const frameRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
 
   useEffect(() => {
     viewportRef.current = viewport;
   }, [viewport]);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
 
   const projector = useMemo(
     () => createProjector(size.width, size.height, PAKISTAN_BOUNDS),
     [size.width, size.height],
   );
 
+  const cancelScheduledViewport = useCallback(() => {
+    pendingViewportRef.current = null;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Gestures can emit more often than the display refreshes. Coalescing to one
+   * state update per frame keeps panning and pinching responsive on slower
+   * phones instead of re-rendering the map for every native event.
+   */
+  const scheduleViewport = useCallback((next: Viewport) => {
+    viewportRef.current = next;
+    pendingViewportRef.current = next;
+    if (frameRef.current !== null) return;
+
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      const pending = pendingViewportRef.current;
+      pendingViewportRef.current = null;
+      if (pending) setViewport(pending);
+    });
+  }, []);
+
   const handleLayout = (width: number, height: number) => {
     if (width === size.width && height === size.height) return;
+    cancelScheduledViewport();
     setSize({ width, height });
     setViewport({ scale: 1, x: 0, y: 0 });
     setSelectedClusterKey(null);
@@ -375,6 +410,7 @@ export function RadioMap({
       x: -(projected.x - size.width / 2) * scale,
       y: -(projected.y - size.height / 2) * scale,
     };
+    cancelScheduledViewport();
     viewportRef.current = nextViewport;
     // Focusing a city is an external navigation event, not derived render state.
     setViewport(nextViewport);
@@ -382,7 +418,7 @@ export function RadioMap({
     // The focus is intentionally keyed by coordinate label so panning around a
     // newly selected city does not re-trigger on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus?.coordinate.latitude, focus?.coordinate.longitude, projector, size.width, size.height]);
+  }, [cancelScheduledViewport, focus?.coordinate.latitude, focus?.coordinate.longitude, projector, size.width, size.height]);
 
   const zoomBy = useCallback(
     (factor: number) => {
@@ -399,27 +435,30 @@ export function RadioMap({
   );
 
   const resetViewport = useCallback(() => {
+    cancelScheduledViewport();
     setViewport({ scale: 1, x: 0, y: 0 });
     setSelectedClusterKey(null);
     setSelectedRepeaterId(null);
-  }, []);
+  }, [cancelScheduledViewport]);
 
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
         .runOnJS(true)
+        .maxPointers(1)
+        .minDistance(1)
         .onStart(() => {
           gestureStartRef.current = viewportRef.current;
         })
         .onUpdate((event) => {
           const start = gestureStartRef.current;
-          setViewport({
+          scheduleViewport({
             scale: start.scale,
             x: clampTranslation(start.x + event.translationX, size.width, start.scale),
             y: clampTranslation(start.y + event.translationY, size.height, start.scale),
           });
         }),
-    [size.height, size.width],
+    [scheduleViewport, size.height, size.width],
   );
 
   const pinchGesture = useMemo(
@@ -437,7 +476,7 @@ export function RadioMap({
           const contentOffsetX = (event.focalX - centerX - start.x) / start.scale;
           const contentOffsetY = (event.focalY - centerY - start.y) / start.scale;
 
-          setViewport({
+          scheduleViewport({
             scale,
             x: clampTranslation(
               event.focalX - centerX - scale * contentOffsetX,
@@ -451,11 +490,13 @@ export function RadioMap({
             ),
           });
         }),
-    [size.height, size.width],
+    [scheduleViewport, size.height, size.width],
   );
 
+  // Pinch and single-finger pan must be able to run together. Exclusive made a
+  // pinch block panning until every finger was lifted.
   const composedGesture = useMemo(
-    () => Gesture.Exclusive(pinchGesture, panGesture),
+    () => Gesture.Simultaneous(pinchGesture, panGesture),
     [panGesture, pinchGesture],
   );
 
