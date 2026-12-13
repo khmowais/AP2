@@ -47,8 +47,8 @@ export default function RepeaterScreen() {
           icon="radio-outline"
           title="Repeater not found"
           message="This repeater is not in the current directory. You can update the directory in Settings."
-          actionLabel="Open repeaters"
-          onAction={() => router.replace('/repeaters')}
+          actionLabel="Open callsigns"
+          onAction={() => router.replace('/directory')}
         />
       </Screen>
     );
@@ -90,6 +90,21 @@ export default function RepeaterScreen() {
             router.navigate({
               pathname: '/',
               params: { focusRepeater: repeater.id },
+            })
+          }
+          style={styles.actionButton}
+        />
+        <Button
+          label="Log contact"
+          icon="book-outline"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/log-entry',
+              params: {
+                band: repeater.band,
+                frequencyMHz: String(repeater.outputFrequencyMHz),
+              },
             })
           }
           style={styles.actionButton}

@@ -108,6 +108,18 @@ export default function OperatorScreen() {
             style={styles.actionButton}
           />
         ) : null}
+        <Button
+          label="Log contact"
+          icon="book-outline"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/log-entry',
+              params: { callsign: operator.callsign },
+            })
+          }
+          style={styles.actionButton}
+        />
         {operator.location ? (
           <Button
             label={distanceKm === null ? 'Distance from me' : formatDistanceKm(distanceKm)}

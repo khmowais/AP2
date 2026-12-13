@@ -14,15 +14,17 @@
 
 ```
 app/                 Expo Router routes and screen composition
-  (tabs)/            Map, Callsigns, Repeaters, Settings
+  (tabs)/            Map, Callsigns (operators + repeaters), Logbook, Settings
   operator/[callsign] detail
   repeater/[id]      detail
+  log-entry          new/edit contact form
   configure          landing screen for configuration links
 
 components/          Presentation
   map/               SVG map, projection and gestures
-  directory/         Operator row, nearby explorer
+  directory/         Operator row, band chips, nearby explorer
   repeaters/         Repeater row, live status line
+  logbook/           Contact row and editor form
   contact/           Copy / call / WhatsApp actions
   operators/         Band badges
   ui/                Buttons, cards, badges, chips, banners, headers
@@ -31,6 +33,7 @@ providers/           Application state
   directory-provider Directory, import, remote sync, configuration
   activity-provider  Optional live activity polling and cache
   contact-provider   Shared contact sheet
+  logbook-provider   Device-local contact log
   update-provider    Manual GitHub release check and cached update state
 
 services/            I/O boundaries
@@ -38,6 +41,7 @@ services/            I/O boundaries
   csv-import.ts      Validation, mapping, upsert and import summary
   local-import.ts    Document picker + file read
   remote-source.ts   Authorised CSV download
+  logbook-storage.ts Defensive AsyncStorage persistence for the logbook
   remote-storage.ts  Non-secret remote config and sync metadata
   secure-credentials Token storage via expo-secure-store
   storage.ts         Dataset cache (AsyncStorage)
@@ -132,6 +136,9 @@ See [RELEASING.md](RELEASING.md).
   memoized by interval so panning does not rebuild them. Contours and the raster live in the same
   transformed SVG group, which keeps them synchronized during pan and zoom.
 - Marker sizes and labels stay screen-constant; geometry paths are memoized.
+- City names come from a curated landmark list ordered by importance and are revealed in tiers as
+  the map zooms. Collision checks keep labels clear of each other, operator clusters and the
+  fixed map controls.
 - Nothing is requested from a tile provider at runtime. The app does not check GitHub on launch.
 
 ## Security and privacy
@@ -143,6 +150,8 @@ See [RELEASING.md](RELEASING.md).
 - No analytics, advertising or tracking SDKs.
 - Operator phone numbers are optional and consent-based; contact actions only run on tap.
 - Device location stays in memory and is never uploaded.
+- Logbook entries are stored only in AsyncStorage on the device. There is no export, sync or
+  network path for them.
 
 ## Error handling
 

@@ -4,7 +4,7 @@ import { MAP_CITIES } from './cities';
 
 describe('map city labels', () => {
   it('contains unique, finite city coordinates', () => {
-    expect(MAP_CITIES.length).toBeGreaterThanOrEqual(10);
+    expect(MAP_CITIES.length).toBeGreaterThanOrEqual(60);
     const names = new Set<string>();
     for (const city of MAP_CITIES) {
       expect(city.name.length).toBeGreaterThan(1);

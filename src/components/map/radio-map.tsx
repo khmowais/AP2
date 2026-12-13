@@ -353,25 +353,35 @@ export function RadioMap({
     if (size.width === 0) return [];
 
     const placed: { x: number; y: number; width: number }[] = [];
-    const limit = viewport.scale >= 2.5 ? 14 : viewport.scale >= 1.6 ? 9 : 6;
-    const labels: { name: string; x: number; y: number }[] = [];
+    const limit =
+      viewport.scale >= 4
+        ? MAP_CITIES.length
+        : viewport.scale >= 2.5
+          ? 24
+          : viewport.scale >= 1.6
+            ? 12
+            : 6;
+    const labels: { name: string; x: number; y: number; anchorY: number }[] = [];
 
     for (const city of MAP_CITIES) {
       if (labels.length >= limit) break;
       const screen = screenToView(
         projector.project({ latitude: city.latitude, longitude: city.longitude }),
       );
+      const width = city.name.length * 7 + 10;
+      const blockedByControls = screen.x + width / 2 > size.width - 56;
+      const blockedByLegend = screen.y > size.height - 70 && screen.x < 210;
       if (
-        screen.x < 34 ||
-        screen.x > size.width - 34 ||
-        screen.y < 34 ||
-        screen.y > size.height - 20
+        screen.x - width / 2 < 8 ||
+        blockedByControls ||
+        blockedByLegend ||
+        screen.y < 38 ||
+        screen.y > size.height - 24
       ) {
         continue;
       }
 
-      const width = city.name.length * 7 + 10;
-      const y = screen.y - 38;
+      const y = screen.y - 20;
       const overlaps = placed.some(
         (point) =>
           Math.abs(point.x - screen.x) < (point.width + width) / 2 &&
@@ -380,7 +390,7 @@ export function RadioMap({
       if (overlaps) continue;
 
       placed.push({ ...screen, y, width });
-      labels.push({ name: city.name, x: screen.x, y });
+      labels.push({ name: city.name, x: screen.x, y, anchorY: screen.y });
     }
 
     return labels;
@@ -962,8 +972,19 @@ export function RadioMap({
 
       {cityLabels.map((city) => (
         <View
+          key={`dot-${city.name}`}
+          style={[
+            styles.cityDot,
+            { left: city.x - 2, top: city.anchorY - 2, backgroundColor: theme.mapLabel },
+          ]}
+          pointerEvents="none"
+        />
+      ))}
+
+      {cityLabels.map((city) => (
+        <View
           key={city.name}
-          style={[styles.cityLabel, { left: city.x - 60, top: city.y - 36 }]}
+          style={[styles.cityLabel, { left: city.x - 60, top: city.y - 8 }]}
           pointerEvents="none">
           <View
             style={[
@@ -1091,6 +1112,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 120,
     alignItems: 'center',
+  },
+  cityDot: {
+    position: 'absolute',
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    opacity: 0.85,
   },
   cityLabelPill: {
     paddingHorizontal: 5,

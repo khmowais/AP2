@@ -19,20 +19,28 @@ single CSV file — either from phone storage or from a remote data source. Impo
   contacts GitHub automatically at launch.
 - **Secure token storage:** the shared token is stored with `expo-secure-store` (Android Keystore),
   never in the bundle or AsyncStorage.
-- **Operator directory** — callsign-first lookup plus name, city, region and band search.
+- **Operator and repeater directory** — callsign-first lookup plus name, city, region, frequency
+  and band search. Operators and repeaters share one Callsigns tab with an inline type switch.
+- **Band filters in the search layer** — tap a band chip (2 m, 70 cm, HF, …) directly under the
+  search field; region and repeater-mode filters stay one step away.
+- **Local logbook** — record contacts with callsign, date, band, mode, frequency, RST and notes.
+  Entries are stored only on the device and can be edited or deleted at any time.
 - **Real offline terrain** — a bundled hillshaded elevation model with natural terrain colours and
   vector contour lines (250–2000 m by zoom). A detailed Pakistan layer is mounted only at close
   zoom, keeping one bitmap in memory. City clusters and repeater pins stay on top. No map tiles,
   API keys or network calls at runtime.
+- **City-level map labels** — more than 70 named cities and towns appear as you zoom, so a
+  bird's-eye view of each district keeps its bearings. Labels are collision-filtered, never
+  overlapping operator clusters.
 - **Live location** — tap **My location** on the map to show a blue position dot. The map follows
   you while the screen is active; pan the map to stop following. Location stays on the device.
 - **Swipe navigation** — swipe from the left or right screen edge to move between Map, Callsigns,
-  Repeaters and Settings without taking over the map's normal pan gesture.
+  Logbook and Settings without taking over the map's normal pan gesture.
 - **Local discovery** — use foreground location or pick a city, then find operators within
   25/50/100/250 km.
 - **Contact actions** — copy a number, open the dialler, or start a WhatsApp chat where the operator
   consented to publish a number.
-- **Operating bands** — HF through 23 cm, with a band filter in the directory.
+- **Operating bands** — HF through 23 cm, with inline band filtering for operators and repeaters.
 - **Live repeater activity (optional)** — a read-only PARS control-system endpoint, with explicit
   "not configured"/stale states. No fabricated activity.
 
@@ -93,9 +101,9 @@ Full contract: [docs/CSV-IMPORT.md](docs/CSV-IMPORT.md).
 ## Architecture
 
 ```
-src/app        Expo Router screens (map, callsigns, repeaters, settings, details, configure)
-src/components UI primitives, map renderer, directory and repeater rows, contact actions
-src/providers  Directory, contact, connectivity and optional activity state
+src/app        Expo Router screens (map, callsigns + repeaters, logbook, settings, details, configure)
+src/components UI primitives, map renderer, directory/repeater/log rows, contact actions
+src/providers  Directory, contact, logbook, connectivity and optional activity state
 src/services   CSV parsing/import, file picking, remote fetch, storage, secure credentials
 src/domain     Pure types, search, distance, clustering, bands, phone, release parsing
 src/data       Compliance metadata, map geometry and contour data (no operator data)

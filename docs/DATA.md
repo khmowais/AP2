@@ -32,6 +32,12 @@ An imported CSV may contain operator names, callsigns, phone numbers and city-le
 
 Operators without a phone number simply have no contact actions.
 
+## Logbook
+
+The optional logbook is personal working data, not directory data. Entries are stored only in this
+device's AsyncStorage and are never uploaded, merged into the directory or shared. Users can delete
+individual entries or clear the app's storage to remove them.
+
 ## Remote source
 
 The token distributed in the configuration link is a **shared read-only secret** for the Worker. It

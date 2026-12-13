@@ -5,13 +5,13 @@ import { router, type Href } from 'expo-router';
 
 import { useTheme } from '@/hooks/use-theme';
 
-export type TabName = 'map' | 'callsigns' | 'repeaters' | 'settings';
+export type TabName = 'map' | 'callsigns' | 'logbook' | 'settings';
 
-const ORDER: TabName[] = ['map', 'callsigns', 'repeaters', 'settings'];
+const ORDER: TabName[] = ['map', 'callsigns', 'logbook', 'settings'];
 const PATHS: Record<TabName, Href> = {
   map: '/',
   callsigns: '/directory',
-  repeaters: '/repeaters',
+  logbook: '/logbook',
   settings: '/settings',
 };
 

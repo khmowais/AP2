@@ -1,4 +1,4 @@
-import type { Operator } from '@/domain/types';
+import type { Operator, Repeater } from '@/domain/types';
 
 /** Uppercase, trim and strip diacritics so callsign and name searches are forgiving. */
 export function normalizeSearchText(value: string): string {
@@ -75,4 +75,58 @@ export function findExactCallsign(
     const callsign = normalizeSearchText(operator.callsign).replace(/\s+/g, '');
     return callsign === normalizedQuery || callsign.split('/').includes(normalizedQuery);
   });
+}
+
+function bestRepeaterTokenScore(repeater: Repeater, token: string): number | null {
+  const callsign = normalizeSearchText(repeater.callsign);
+  const city = normalizeSearchText(repeater.city);
+  const region = normalizeSearchText(repeater.region ?? '');
+  const country = normalizeSearchText(repeater.country);
+  const mode = normalizeSearchText(repeater.mode);
+  const band = normalizeSearchText(repeater.band);
+  const frequency = repeater.outputFrequencyMHz.toFixed(3);
+
+  if (callsign === token) return 0;
+  if (callsign.startsWith(token)) return 10;
+  if (callsign.includes(token)) return 20;
+  if (frequency === token) return 25;
+  if (frequency.startsWith(token)) return 26;
+  if (frequency.includes(token)) return 27;
+  if (mode === token) return 30;
+  if (band === token) return 31;
+  if (city.startsWith(token)) return 50;
+  if (city.includes(token)) return 60;
+  if (region.startsWith(token)) return 70;
+  if (region.includes(token)) return 80;
+  if (country.startsWith(token)) return 90;
+  if (country.includes(token)) return 100;
+  return null;
+}
+
+/** Callsign-first search across repeater callsign, frequency, mode, band, city and region. */
+export function searchRepeaters(repeaters: readonly Repeater[], query: string): Repeater[] {
+  const normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.length === 0) return [...repeaters];
+
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+
+  return repeaters
+    .map((repeater) => {
+      let total = 0;
+      for (const token of tokens) {
+        const score = bestRepeaterTokenScore(repeater, token);
+        if (score === null) return { repeater, score: null };
+        total += score;
+      }
+      return { repeater, score: total };
+    })
+    .filter(
+      (candidate): candidate is { repeater: Repeater; score: number } =>
+        candidate.score !== null,
+    )
+    .sort(
+      (left, right) =>
+        left.score - right.score || left.repeater.callsign.localeCompare(right.repeater.callsign),
+    )
+    .map((candidate) => candidate.repeater);
 }

@@ -59,12 +59,12 @@ jobs:
       - name: Expo Doctor
         run: npx expo-doctor
 
-      - name: Verify the web bundle builds without private data
-        run: npx expo export --platform web --output-dir /tmp/ap2-web-export
+      - name: Verify the Android bundle builds without private data
+        run: npx expo export --platform android --output-dir /tmp/ap2-export
 
       - name: Fail if the bundle contains directory records
         run: |
-          if grep -rlE "AP2TEST|Ayesha Ahmed|Demo Operator" /tmp/ap2-web-export >/dev/null 2>&1; then
+          if grep -rlE "AP2TEST|Ayesha Ahmed|Demo Operator" /tmp/ap2-export >/dev/null 2>&1; then
             echo "Directory records found in the exported bundle" >&2
             exit 1
           fi

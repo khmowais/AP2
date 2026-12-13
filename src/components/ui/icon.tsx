@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 export type IconName =
   | 'add'
   | 'alert-circle-outline'
+  | 'book-outline'
   | 'arrow-forward'
   | 'arrow-up'
   | 'call-outline'
@@ -322,6 +323,13 @@ function renderIcon(name: IconName, common: StrokeProps, stroke: string): ReactN
         <>
           <Path d="M14 4h6v6M20 4l-9 9" {...common} />
           <Path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" {...common} />
+        </>
+      );
+    case 'book-outline':
+      return (
+        <>
+          <Path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v20H7.5A2.5 2.5 0 0 1 5 19.5z" {...common} />
+          <Path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19M9 6.5h6M9 10.5h4" {...common} />
         </>
       );
     case 'add':

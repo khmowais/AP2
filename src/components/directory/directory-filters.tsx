@@ -12,8 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { Radius, Spacing } from '@/constants/theme';
-import { formatBandLabel } from '@/domain/capabilities';
-import type { Band as BandName } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 
 export type DirectoryFilterOption<Value extends string> = {
@@ -22,33 +20,29 @@ export type DirectoryFilterOption<Value extends string> = {
   count: number;
 };
 
-type DirectoryFiltersProps<Band extends BandName, Region extends string> = {
+type DirectoryFiltersProps<Region extends string> = {
   visible: boolean;
   onClose: () => void;
   resultCount: number;
-  bands: readonly Band[];
-  bandCounts: ReadonlyMap<Band, number>;
-  bandFilter: Band | 'all';
-  onBandChange: (value: Band | 'all') => void;
   regions: readonly DirectoryFilterOption<Region | 'Overseas'>[];
   regionFilter: 'all' | 'Overseas' | Region;
   onRegionChange: (value: 'all' | 'Overseas' | Region) => void;
   onClear: () => void;
 };
 
-export function DirectoryFilters<Band extends BandName, Region extends string>({
+/**
+ * Region sheet for the Callsigns tab. Band filtering deliberately lives inline
+ * under the search field so it is one tap away instead of hidden in a modal.
+ */
+export function DirectoryFilters<Region extends string>({
   visible,
   onClose,
   resultCount,
-  bands,
-  bandCounts,
-  bandFilter,
-  onBandChange,
   regions,
   regionFilter,
   onRegionChange,
   onClear,
-}: DirectoryFiltersProps<Band, Region>) {
+}: DirectoryFiltersProps<Region>) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -95,30 +89,6 @@ export function DirectoryFilters<Band extends BandName, Region extends string>({
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}>
-            {bands.length > 0 ? (
-              <View style={styles.section}>
-                <ThemedText type="label" themeColor="textSecondary">
-                  Band
-                </ThemedText>
-                <View style={styles.options}>
-                  <Chip
-                    label="All bands"
-                    selected={bandFilter === 'all'}
-                    onPress={() => onBandChange('all')}
-                  />
-                  {bands.map((band) => (
-                    <Chip
-                      key={band}
-                      label={formatBandLabel(band)}
-                      count={bandCounts.get(band) ?? 0}
-                      selected={bandFilter === band}
-                      onPress={() => onBandChange(band)}
-                    />
-                  ))}
-                </View>
-              </View>
-            ) : null}
-
             <View style={styles.section}>
               <ThemedText type="label" themeColor="textSecondary">
                 Region
@@ -140,6 +110,10 @@ export function DirectoryFilters<Band extends BandName, Region extends string>({
                 ))}
               </View>
             </View>
+
+            <ThemedText type="caption" themeColor="textSecondary">
+              Tip: use the band chips under the search field to narrow by band.
+            </ThemedText>
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: theme.border }]}>

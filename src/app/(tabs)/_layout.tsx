@@ -55,12 +55,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="repeaters"
+        name="logbook"
         options={{
-          title: 'Repeaters',
+          title: 'Logbook',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.iconPill, focused && { backgroundColor: theme.brandMuted }]}>
-              <Icon name={focused ? 'radio' : 'radio-outline'} color={typeof color === 'string' ? color : theme.text} size={20} />
+              <Icon name="book-outline" color={typeof color === 'string' ? color : theme.text} size={20} />
             </View>
           ),
         }}
