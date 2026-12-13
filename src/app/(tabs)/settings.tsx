@@ -1,3 +1,4 @@
+import { EdgeTabSwipe } from '@/components/navigation/edge-tab-swipe';
 import { router } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -145,7 +146,8 @@ export default function SettingsScreen() {
   const updateUnavailable = offline || updates.status === 'checking';
 
   return (
-    <Screen scroll contentContainerStyle={styles.content}>
+    <EdgeTabSwipe current="settings">
+      <Screen scroll contentContainerStyle={styles.content}>
       <Header title="Settings" subtitle="Directory, offline map and app updates" />
 
       {!directory.hasData ? (
@@ -513,6 +515,7 @@ export default function SettingsScreen() {
         </KeyboardAvoidingView>
       </Modal>
     </Screen>
+    </EdgeTabSwipe>
   );
 }
 

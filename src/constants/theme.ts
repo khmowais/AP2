@@ -34,6 +34,7 @@ export const Colors = {
     mapLabel: '#5A645E',
     mapContour: '#8A6A46',
     mapContourStrong: '#5F4227',
+    mapUser: '#2F6FED',
     overlay: 'rgba(27, 33, 29, 0.06)',
   },
   dark: {
@@ -62,6 +63,7 @@ export const Colors = {
     mapLabel: '#9BA69F',
     mapContour: '#BFA184',
     mapContourStrong: '#E3C7A4',
+    mapUser: '#6FA2FF',
     overlay: 'rgba(236, 233, 225, 0.07)',
   },
 } as const;

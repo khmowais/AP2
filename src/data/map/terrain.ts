@@ -76,7 +76,7 @@ export const TERRAIN_BOUNDS = TERRAIN_OVERVIEW.bounds;
 export const TERRAIN_CONTOURS = TERRAIN_OVERVIEW.contours;
 
 export const TERRAIN_ATTRIBUTION =
-  'Terrain: Mapzen / Tilezen · AWS Open Data';
+  'Terrain: Mapzen / Tilezen';
 
 export const TERRAIN_CONTOUR_INTERVAL_M = 250;
 

@@ -34,6 +34,7 @@ import { formatFrequency } from '@/domain/format';
 import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/types';
 import { ThemedText } from '@/components/themed-text';
 import { MapControls, MapLegend } from '@/components/map/map-overlay';
+import { MAP_CITIES } from '@/data/map/cities';
 import { MaxContentWidth, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,9 +46,8 @@ import {
 } from '@/components/map/projection';
 
 const MIN_SCALE = 1;
-const MAX_SCALE = 8;
+const MAX_SCALE = 10;
 const CLUSTER_RADIUS_PX = 30;
-const USER_LOCATION_COLOR = '#2F6FED';
 
 export type OperatorSelection = {
   title: string;
@@ -67,6 +67,7 @@ type RadioMapProps = {
   activity?: RepeaterActivity | null;
   userLocation?: Coordinate | null;
   focus?: FocusTarget | null;
+  onUserInteraction?: () => void;
   onSelectOperators: (selection: OperatorSelection) => void;
   onSelectRepeater: (repeater: Repeater) => void;
 };
@@ -128,12 +129,17 @@ function markerLabel(title: string): string {
   return title.length > 18 ? `${title.slice(0, 17)}…` : title;
 }
 
+function operatorMarkerRadius(weight: number): number {
+  return 12 + Math.min(10, Math.sqrt(weight) * 2);
+}
+
 export function RadioMap({
   operators,
   repeaters,
   activity = null,
   userLocation = null,
   focus = null,
+  onUserInteraction,
   onSelectOperators,
   onSelectRepeater,
 }: RadioMapProps) {
@@ -243,10 +249,12 @@ export function RadioMap({
     () => contourLevelsForInterval(activeContours, contourInterval),
     [activeContours, contourInterval],
   );
-  const contourLabels = useMemo(
-    () => contourLabelsForInterval(activeContours, contourInterval),
-    [activeContours, contourInterval],
-  );
+  const contourLabels = useMemo(() => {
+    const labels = contourLabelsForInterval(activeContours, contourInterval);
+    // Keep close-up labels for high zoom; at city-entry zoom use only index
+    // labels so contour numbers do not compete with city names and markers.
+    return viewport.scale >= 4 ? labels : labels.filter((label) => label.m % 2000 === 0);
+  }, [activeContours, contourInterval, viewport.scale]);
   const contourScaleX = terrain.width / activeContours.width;
   const contourScaleY = terrain.height / activeContours.height;
   const isDark = scheme === 'dark';
@@ -329,6 +337,127 @@ export function RadioMap({
       .filter((cluster): cluster is NonNullable<typeof cluster> => cluster !== null);
   }, [cityGroups, projector, size.height, size.width, viewport]);
 
+  const visibleClusters = useMemo(
+    () =>
+      clusters.filter(
+        (cluster) =>
+          cluster.x > -50 &&
+          cluster.x < size.width + 50 &&
+          cluster.y > -50 &&
+          cluster.y < size.height + 50,
+      ),
+    [clusters, size.height, size.width],
+  );
+
+  const cityLabels = useMemo(() => {
+    if (size.width === 0) return [];
+
+    const placed: { x: number; y: number; width: number }[] = [];
+    const limit = viewport.scale >= 2.5 ? 14 : viewport.scale >= 1.6 ? 9 : 6;
+    const labels: { name: string; x: number; y: number }[] = [];
+
+    for (const city of MAP_CITIES) {
+      if (labels.length >= limit) break;
+      const screen = screenToView(
+        projector.project({ latitude: city.latitude, longitude: city.longitude }),
+      );
+      if (
+        screen.x < 34 ||
+        screen.x > size.width - 34 ||
+        screen.y < 34 ||
+        screen.y > size.height - 20
+      ) {
+        continue;
+      }
+
+      const width = city.name.length * 7 + 10;
+      const y = screen.y - 38;
+      const overlaps = placed.some(
+        (point) =>
+          Math.abs(point.x - screen.x) < (point.width + width) / 2 &&
+          Math.abs(point.y - y) < 18,
+      );
+      if (overlaps) continue;
+
+      placed.push({ ...screen, y, width });
+      labels.push({ name: city.name, x: screen.x, y });
+    }
+
+    return labels;
+  }, [projector, screenToView, size.height, size.width, viewport.scale]);
+
+  const scaleBar = useMemo(() => {
+    const centreLatitude = 30;
+    const left = projector.project({ latitude: centreLatitude, longitude: 70 });
+    const right = projector.project({ latitude: centreLatitude, longitude: 71 });
+    const screenPxPerDegree = (right.x - left.x) * viewport.scale;
+    if (screenPxPerDegree <= 0) return null;
+
+    const kmPerPx =
+      (111.32 * Math.cos((centreLatitude * Math.PI) / 180)) / screenPxPerDegree;
+    const options = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+    const targetKm = 64 * kmPerPx;
+    let distance = options[0];
+    for (const option of options) {
+      if (option <= targetKm) distance = option;
+    }
+    return { label: `${distance} km`, width: distance / kmPerPx };
+  }, [projector, viewport.scale]);
+
+  const clusterLabelKeys = useMemo(() => {
+    const placed: { x: number; y: number; width: number }[] = [];
+    const keys = new Set<string>();
+    const sorted = [...visibleClusters].sort(
+      (left, right) =>
+        (left.cities.length === 1 ? 0 : 1) - (right.cities.length === 1 ? 0 : 1) ||
+        right.weight - left.weight,
+    );
+
+    const labelledCities = new Set(cityLabels.map((label) => label.name.toLowerCase()));
+
+    for (const cluster of sorted) {
+      if (
+        cluster.cities.length === 1 &&
+        labelledCities.has(cluster.title.toLowerCase())
+      ) {
+        continue;
+      }
+      const showLabel =
+        viewport.scale >= 1.6 ||
+        (cluster.cities.length === 1 ? cluster.weight >= 3 : cluster.weight >= 25);
+      if (!showLabel) continue;
+
+      const label = markerLabel(
+        cluster.cities.length === 1 ? cluster.title : `${cluster.cities.length} cities`,
+      );
+      const width = label.length * 6.5 + 14;
+      const radius = operatorMarkerRadius(cluster.weight);
+      const y = cluster.y - radius - 20;
+      const overlapsLabel = placed.some(
+        (point) =>
+          Math.abs(point.x - cluster.x) < (point.width + width) / 2 &&
+          Math.abs(point.y - y) < 18,
+      );
+      const overlapsMarker = visibleClusters.some(
+        (other) =>
+          other.key !== cluster.key &&
+          Math.abs(other.x - cluster.x) < width / 2 + operatorMarkerRadius(other.weight) + 4 &&
+          Math.abs(other.y - y) < operatorMarkerRadius(other.weight) + 14,
+      );
+      const overlapsCityName = cityLabels.some(
+        (label) =>
+          Math.abs(label.x - cluster.x) < (width + label.name.length * 7 + 10) / 2 &&
+          Math.abs(label.y - y) < 20,
+      );
+      if (overlapsLabel || overlapsMarker || overlapsCityName) continue;
+
+      keys.add(cluster.key);
+      placed.push({ x: cluster.x, y, width });
+    }
+
+    return keys;
+  }, [cityLabels, visibleClusters, viewport.scale]);
+
   const repeaterMarkers = useMemo(() => {
     if (size.width === 0) return [];
 
@@ -351,6 +480,48 @@ export function RadioMap({
     );
   }, [projector, repeaters, screenToView, size.width]);
 
+  const visibleRepeaterMarkers = useMemo(
+    () =>
+      repeaterMarkers.filter(
+        (marker) =>
+          marker.x > -50 &&
+          marker.x < size.width + 50 &&
+          marker.y > -50 &&
+          marker.y < size.height + 50,
+      ),
+    [repeaterMarkers, size.height, size.width],
+  );
+
+  const repeaterLabelIds = useMemo(() => {
+    const placed: { x: number; y: number; width: number }[] = [];
+    const keys = new Set<string>();
+    const sorted = [...visibleRepeaterMarkers].sort((left, right) => {
+      if (left.repeater.id === selectedRepeaterId) return -1;
+      if (right.repeater.id === selectedRepeaterId) return 1;
+      return left.repeater.callsign.localeCompare(right.repeater.callsign);
+    });
+
+    for (const marker of sorted) {
+      const selected = marker.repeater.id === selectedRepeaterId;
+      if (!selected && viewport.scale < 4) continue;
+      const label = markerLabel(marker.repeater.callsign);
+      const width = label.length * 6 + 14;
+      const y = marker.y + 18;
+      if (
+        placed.some(
+          (point) =>
+            Math.abs(point.x - marker.x) < (point.width + width) / 2 &&
+            Math.abs(point.y - y) < 18,
+        )
+      ) {
+        continue;
+      }
+      keys.add(marker.repeater.id);
+      placed.push({ x: marker.x, y, width });
+    }
+    return keys;
+  }, [selectedRepeaterId, viewport.scale, visibleRepeaterMarkers]);
+
   const focusMarker = useMemo(() => {
     if (!focus || size.width === 0) return null;
     return { ...screenToView(projector.project(focus.coordinate)), label: focus.label };
@@ -365,7 +536,7 @@ export function RadioMap({
     if (!focus || size.width === 0 || size.height === 0) return;
 
     const projected = projector.project(focus.coordinate);
-    const scale = Math.max(viewportRef.current.scale, 2.4);
+    const scale = Math.max(viewportRef.current.scale, 3.2);
     const nextViewport = {
       scale,
       x: -(projected.x - size.width / 2) * scale,
@@ -412,6 +583,7 @@ export function RadioMap({
         .maxPointers(1)
         .minDistance(1)
         .onStart(() => {
+          onUserInteraction?.();
           gestureStartRef.current = viewportRef.current;
         })
         .onUpdate((event) => {
@@ -422,7 +594,7 @@ export function RadioMap({
             y: clampTranslation(start.y + event.translationY, size.height, start.scale),
           });
         }),
-    [scheduleViewport, size.height, size.width],
+    [onUserInteraction, scheduleViewport, size.height, size.width],
   );
 
   const pinchGesture = useMemo(
@@ -430,6 +602,7 @@ export function RadioMap({
       Gesture.Pinch()
         .runOnJS(true)
         .onStart(() => {
+          onUserInteraction?.();
           gestureStartRef.current = viewportRef.current;
         })
         .onUpdate((event) => {
@@ -454,7 +627,7 @@ export function RadioMap({
             ),
           });
         }),
-    [scheduleViewport, size.height, size.width],
+    [onUserInteraction, scheduleViewport, size.height, size.width],
   );
 
   // Pinch and single-finger pan must be able to run together. Exclusive made a
@@ -469,8 +642,6 @@ export function RadioMap({
     const centerY = size.height / 2;
     return `translate(${centerX + viewport.x}, ${centerY + viewport.y}) scale(${viewport.scale}) translate(${-centerX}, ${-centerY})`;
   }, [size.height, size.width, viewport]);
-
-  const operatorMarkerRadius = (weight: number) => 12 + Math.min(10, Math.sqrt(weight) * 2);
 
   if (size.width === 0 || size.height === 0) {
     return (
@@ -546,7 +717,7 @@ export function RadioMap({
                     }
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    opacity={level.index ? 0.5 : 0.3}
+                    opacity={level.index ? 0.45 : 0.25}
                   />
                 ))}
                 {contourLevels.map((level) => (
@@ -562,7 +733,7 @@ export function RadioMap({
                     }
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    opacity={level.index ? 0.95 : level.major ? 0.75 : 0.5}
+                    opacity={level.index ? 0.85 : level.major ? 0.65 : 0.4}
                   />
                 ))}
               </G>
@@ -625,26 +796,6 @@ export function RadioMap({
               ))}
             </G>
 
-            {userMarker ? (
-              <G>
-                <Circle
-                  cx={userMarker.x}
-                  cy={userMarker.y}
-                  r={18}
-                  fill={USER_LOCATION_COLOR}
-                  opacity={0.18}
-                />
-                <Circle
-                  cx={userMarker.x}
-                  cy={userMarker.y}
-                  r={8}
-                  fill={USER_LOCATION_COLOR}
-                  stroke={theme.card}
-                  strokeWidth={2}
-                />
-              </G>
-            ) : null}
-
             {focusMarker ? (
               <G pointerEvents="none">
                 <Circle
@@ -673,12 +824,10 @@ export function RadioMap({
       </GestureDetector>
 
       <View style={styles.markerLayer} pointerEvents="box-none">
-        {clusters.map((cluster) => {
+        {visibleClusters.map((cluster) => {
           const radius = operatorMarkerRadius(cluster.weight);
           const isSelected = selectedClusterKey === cluster.key;
-          const showLabel =
-            viewport.scale >= 1.6 ||
-            (cluster.cities.length === 1 ? cluster.weight >= 3 : cluster.weight >= 25);
+          const showLabel = clusterLabelKeys.has(cluster.key);
           const label = markerLabel(
             cluster.cities.length === 1 ? cluster.title : `${cluster.cities.length} cities`,
           );
@@ -725,7 +874,7 @@ export function RadioMap({
               </Pressable>
               {showLabel ? (
                 <View
-                  style={[styles.clusterLabelAbove, { bottom: radius * 2 + 4 }]}
+                  style={[styles.clusterLabelAbove, { bottom: radius * 2 + 12 }]}
                   pointerEvents="none">
                   <View style={[
                     styles.markerLabel,
@@ -743,11 +892,11 @@ export function RadioMap({
           );
         })}
 
-        {repeaterMarkers.map(({ repeater, x, y }) => {
+        {visibleRepeaterMarkers.map(({ repeater, x, y }) => {
           const isSelected = selectedRepeaterId === repeater.id;
           const liveEntry = findRepeaterActivity(activity, repeater.id);
           const isActive = liveEntry?.status === 'active';
-          const showLabel = isSelected || viewport.scale >= 1.8;
+          const showLabel = repeaterLabelIds.has(repeater.id);
 
           return (
             <View
@@ -811,6 +960,37 @@ export function RadioMap({
         })}
       </View>
 
+      {cityLabels.map((city) => (
+        <View
+          key={city.name}
+          style={[styles.cityLabel, { left: city.x - 60, top: city.y - 36 }]}
+          pointerEvents="none">
+          <View
+            style={[
+              styles.cityLabelPill,
+              { backgroundColor: theme.background, borderColor: theme.border },
+            ]}>
+            <ThemedText type="caption" themeColor="mapLabel" style={styles.cityLabelText}>
+              {city.name}
+            </ThemedText>
+          </View>
+        </View>
+      ))}
+
+      {userMarker ? (
+        <View
+          style={[styles.userLocation, { left: userMarker.x - 20, top: userMarker.y - 20 }]}
+          pointerEvents="none">
+          <View style={[styles.userLocationHalo, { backgroundColor: theme.mapUser }]} />
+          <View
+            style={[
+              styles.userLocationDot,
+              { backgroundColor: theme.mapUser, borderColor: theme.card },
+            ]}
+          />
+        </View>
+      ) : null}
+
       <MapControls
         onZoomIn={zoomIn}
         onZoomOut={zoomOut}
@@ -818,6 +998,14 @@ export function RadioMap({
       />
 
       <MapLegend contourInterval={contourInterval} />
+      {scaleBar ? (
+        <View style={styles.scaleBar} pointerEvents="none">
+          <View style={[styles.scaleLine, { width: scaleBar.width, backgroundColor: theme.mapLabel }]} />
+          <ThemedText type="caption" themeColor="mapLabel">
+            {scaleBar.label}
+          </ThemedText>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -898,5 +1086,54 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     borderWidth: 1.5,
+  },
+  cityLabel: {
+    position: 'absolute',
+    width: 120,
+    alignItems: 'center',
+  },
+  cityLabelPill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    opacity: 0.9,
+  },
+  cityLabelText: {
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: '700',
+  },
+  userLocation: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  userLocationHalo: {
+    position: 'absolute',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    opacity: 0.22,
+  },
+  userLocationDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 3,
+  },
+  scaleBar: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    alignItems: 'flex-end',
+    gap: 3,
+  },
+  scaleLine: {
+    height: 2,
+    borderRadius: 1,
+    width: 64,
   },
 });

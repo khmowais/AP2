@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,7 +18,7 @@ export default function TabsLayout() {
           fontSize: 11.5,
           fontWeight: '600',
         },
-        tabBarIconStyle: { marginTop: 2 },
+        tabBarIconStyle: { marginTop: 1 },
         tabBarItemStyle: { paddingVertical: 4 },
         tabBarStyle: {
           backgroundColor: theme.card,
@@ -36,8 +36,10 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Map',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Icon name={focused ? 'map' : 'map-outline'} color={typeof color === 'string' ? color : theme.text} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconPill, focused && { backgroundColor: theme.brandMuted }]}>
+              <Icon name={focused ? 'map' : 'map-outline'} color={typeof color === 'string' ? color : theme.text} size={20} />
+            </View>
           ),
         }}
       />
@@ -45,8 +47,10 @@ export default function TabsLayout() {
         name="directory"
         options={{
           title: 'Callsigns',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Icon name={focused ? 'people' : 'people-outline'} color={typeof color === 'string' ? color : theme.text} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconPill, focused && { backgroundColor: theme.brandMuted }]}>
+              <Icon name={focused ? 'people' : 'people-outline'} color={typeof color === 'string' ? color : theme.text} size={20} />
+            </View>
           ),
         }}
       />
@@ -54,8 +58,10 @@ export default function TabsLayout() {
         name="repeaters"
         options={{
           title: 'Repeaters',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Icon name={focused ? 'radio' : 'radio-outline'} color={typeof color === 'string' ? color : theme.text} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconPill, focused && { backgroundColor: theme.brandMuted }]}>
+              <Icon name={focused ? 'radio' : 'radio-outline'} color={typeof color === 'string' ? color : theme.text} size={20} />
+            </View>
           ),
         }}
       />
@@ -63,15 +69,27 @@ export default function TabsLayout() {
         name="settings"
         options={{
           title: 'Settings',
-          tabBarIcon: ({ color, size }) => (
-            <Icon
-              name="options-outline"
-              color={typeof color === 'string' ? color : theme.text}
-              size={size}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconPill, focused && { backgroundColor: theme.brandMuted }]}>
+              <Icon
+                name="options-outline"
+                color={typeof color === 'string' ? color : theme.text}
+                size={20}
+              />
+            </View>
           ),
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  iconPill: {
+    width: 42,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

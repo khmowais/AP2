@@ -1,3 +1,4 @@
+import { EdgeTabSwipe } from '@/components/navigation/edge-tab-swipe';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -107,12 +108,17 @@ export default function DirectoryScreen() {
     (regionFilter === 'all' ? 0 : 1) + (bandFilter === 'all' ? 0 : 1);
 
   return (
-    <Screen style={styles.screen}>
+    <EdgeTabSwipe current="callsigns">
+      <Screen style={styles.screen}>
       <Header
         title="Callsigns"
-        subtitle={`${operators.length} operators · ${contactableCount} contactable${
-          filtersActive ? ` · ${filtered.length} shown` : ''
-        }`}
+        subtitle={
+          filtersActive
+            ? `${filtered.length} shown of ${operators.length} operators`
+            : contactableCount === operators.length
+              ? `${operators.length} operators`
+              : `${operators.length} operators · ${contactableCount} contactable`
+        }
       />
 
       <View style={styles.searchContainer}>
@@ -242,6 +248,7 @@ export default function DirectoryScreen() {
         onClear={clearFilters}
       />
     </Screen>
+    </EdgeTabSwipe>
   );
 }
 

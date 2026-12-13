@@ -17,11 +17,21 @@ type MapControlsProps = {
 };
 
 export const MapControls = memo(function MapControls({ onZoomIn, onZoomOut, onReset }: MapControlsProps) {
+  const theme = useTheme();
+
   return (
     <View style={styles.controls} pointerEvents="box-none">
-      <MapControl icon="add" label="Zoom in" onPress={onZoomIn} />
-      <MapControl icon="remove" label="Zoom out" onPress={onZoomOut} />
-      <MapControl icon="scan-outline" label="Reset map view" text="Reset" onPress={onReset} />
+      <View
+        style={[
+          styles.controlGroup,
+          { backgroundColor: theme.card, borderColor: theme.border },
+        ]}>
+        <MapControl icon="add" label="Zoom in" onPress={onZoomIn} />
+        <View style={[styles.controlDivider, { backgroundColor: theme.border }]} />
+        <MapControl icon="remove" label="Zoom out" onPress={onZoomOut} />
+        <View style={[styles.controlDivider, { backgroundColor: theme.border }]} />
+        <MapControl icon="scan-outline" label="Reset map view" onPress={onReset} />
+      </View>
     </View>
   );
 });
@@ -48,6 +58,12 @@ export const MapLegend = memo(function MapLegend({
             Repeaters
           </ThemedText>
         </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: theme.mapUser }]} />
+          <ThemedText type="caption" themeColor="mapLabel">
+            You
+          </ThemedText>
+        </View>
       </View>
       <View style={styles.terrainLegend}>
         <View style={styles.terrainRamp}>
@@ -63,7 +79,7 @@ export const MapLegend = memo(function MapLegend({
         </ThemedText>
       </View>
       <ThemedText type="caption" themeColor="mapLabel" style={styles.attributionText}>
-        {TERRAIN_ATTRIBUTION} · boundaries geoBoundaries (ODbL)
+        {TERRAIN_ATTRIBUTION}
       </ThemedText>
     </View>
   );
@@ -72,12 +88,10 @@ export const MapLegend = memo(function MapLegend({
 function MapControl({
   icon,
   label,
-  text,
   onPress,
 }: {
   icon: IconName;
   label: string;
-  text?: string;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -86,20 +100,13 @@ function MapControl({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={4}
+      hitSlop={6}
       onPress={onPress}
       style={({ pressed }) => [
         styles.controlButton,
-        text && styles.controlButtonWide,
-        { backgroundColor: theme.card, borderColor: theme.border },
         pressed && styles.controlPressed,
       ]}>
-      <Icon name={icon} size={text ? 20 : 23} color={theme.text} />
-      {text ? (
-        <ThemedText type="caption" themeColor="text" style={styles.controlText}>
-          {text}
-        </ThemedText>
-      ) : null}
+      <Icon name={icon} size={18} color={theme.text} />
     </Pressable>
   );
 }
@@ -107,29 +114,27 @@ function MapControl({
 const styles = StyleSheet.create({
   controls: {
     position: 'absolute',
-    top: Spacing.three,
-    right: Spacing.three,
-    gap: Spacing.two,
+    top: 10,
+    right: 10,
   },
-  controlButton: {
-    width: 46,
-    height: 46,
+  controlGroup: {
+    width: 36,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  controlButton: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  controlButtonWide: {
-    width: 'auto',
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-  },
-  controlText: {
-    fontWeight: '700',
+  controlDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: 6,
   },
   controlPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
   legend: {
     position: 'absolute',

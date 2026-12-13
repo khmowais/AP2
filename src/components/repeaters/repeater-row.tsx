@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Icon } from '@/components/ui/icon';
 import { activityLabel, findRepeaterActivity } from '@/domain/activity';
 import { formatFrequency, formatLocation, formatOffset, formatTone } from '@/domain/format';
 import type { Repeater } from '@/domain/types';
+import { Radius, Spacing } from '@/constants/theme';
 import { useActivity } from '@/providers/activity-provider';
-import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type RepeaterRowProps = {
@@ -19,6 +20,7 @@ export function RepeaterRow({ repeater, onPress }: RepeaterRowProps) {
   const liveEntry = findRepeaterActivity(activity, repeater.id);
   const offset = formatOffset(repeater.offsetMHz);
   const tone = formatTone(repeater);
+  const active = liveEntry?.status === 'active';
 
   return (
     <Pressable
@@ -27,25 +29,33 @@ export function RepeaterRow({ repeater, onPress }: RepeaterRowProps) {
         repeater.outputFrequencyMHz,
       )}, ${repeater.city}, ${repeater.verificationStatus}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundElement }]}>
-      <View style={styles.line}>
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.card, borderColor: theme.border },
+        pressed && styles.pressed,
+      ]}>
+      <View style={styles.topLine}>
         <ThemedText type="code" themeColor="accent" style={styles.callsign}>
           {repeater.callsign}
         </ThemedText>
-        {liveEntry?.status === 'active' ? (
-          <View style={styles.live}>
-            <View style={[styles.dot, { backgroundColor: theme.success }]} />
-            <ThemedText type="label" themeColor="success">
-              {activityLabel(liveEntry.status)}
-            </ThemedText>
-          </View>
-        ) : (
+        <View style={styles.status}>
+          {active ? <View style={[styles.dot, { backgroundColor: theme.success }]} /> : null}
           <ThemedText
             type="label"
-            themeColor={repeater.verificationStatus === 'unverified' ? 'warning' : 'success'}>
-            {repeater.verificationStatus === 'unverified' ? 'Unverified' : 'Verified'}
+            themeColor={
+              active
+                ? 'success'
+                : repeater.verificationStatus === 'unverified'
+                  ? 'warning'
+                  : 'success'
+            }>
+            {active
+              ? activityLabel(liveEntry.status)
+              : repeater.verificationStatus === 'unverified'
+                ? 'Unverified'
+                : 'Verified'}
           </ThemedText>
-        )}
+        </View>
       </View>
 
       <View style={styles.frequencyLine}>
@@ -57,26 +67,33 @@ export function RepeaterRow({ repeater, onPress }: RepeaterRowProps) {
         </ThemedText>
       </View>
 
-      <View style={styles.line}>
-        <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1} style={styles.location}>
-          {formatLocation(repeater)}
-          {tone ? ` · ${tone}` : ''}
-        </ThemedText>
-        <ThemedText type="default" themeColor="textSecondary" style={styles.chevron}>
-          ›
-        </ThemedText>
+      <View style={styles.bottomLine}>
+        <View style={styles.location}>
+          <Icon name="location-outline" size={14} color={theme.textSecondary} />
+          <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+            {formatLocation(repeater)}
+            {tone ? ` · ${tone}` : ''}
+          </ThemedText>
+        </View>
+        <Icon name="arrow-forward" size={16} color={theme.textSecondary} />
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: 5,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 14,
+  card: {
+    gap: 6,
+    marginHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  line: {
+  pressed: {
+    opacity: 0.7,
+  },
+  topLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -87,14 +104,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.2,
   },
-  live: {
+  status: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
   dot: {
-    width: 5,
-    height: 5,
+    width: 6,
+    height: 6,
     borderRadius: 3,
   },
   frequencyLine: {
@@ -104,15 +121,20 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   frequency: {
-    fontSize: 16,
+    fontSize: 22,
     fontWeight: '700',
-    letterSpacing: 0,
+    letterSpacing: -0.2,
+  },
+  bottomLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
   },
   location: {
     flex: 1,
-  },
-  chevron: {
-    fontSize: 20,
-    lineHeight: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
 });

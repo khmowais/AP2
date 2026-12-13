@@ -2,7 +2,7 @@
   "expo": {
     "name": "AP2 Directory",
     "slug": "ap2-directory",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ap2directory",
@@ -16,7 +16,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 3,
+      "versionCode": 4,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -29,8 +29,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#0B6B4F",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "image": "./assets/images/splash-brand.png",
+          "imageWidth": 300
         }
       ],
       [

@@ -1,5 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { EdgeTabSwipe } from '@/components/navigation/edge-tab-swipe';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -19,7 +20,6 @@ import { InfoBanner } from '@/components/ui/info-banner';
 import { Screen } from '@/components/ui/screen';
 import { Spacing, Radius } from '@/constants/theme';
 import { activityLabel, findRepeaterActivity } from '@/domain/activity';
-import { operatorsWithinRadius } from '@/domain/distance';
 import {
   formatFrequency,
   formatLocation,
@@ -55,6 +55,7 @@ export default function MapScreen() {
   const { activity } = useActivity();
   const hasData = operators.length > 0 || repeaters.length > 0;
   const location = useUserLocation();
+  const stopWatching = location.stopWatching;
   const params = useLocalSearchParams<{
     focusCallsign?: string;
     focusRepeater?: string;
@@ -63,10 +64,27 @@ export default function MapScreen() {
   const [filter, setFilter] = useState<MapFilter>('all');
   const [sheet, setSheet] = useState<MapSheet | null>(null);
   const [focus, setFocus] = useState<{ coordinate: Coordinate; label: string } | null>(null);
-  const [userLocation, setUserLocation] = useState<Coordinate | null>(null);
+  const [followUser, setFollowUser] = useState(false);
 
   const focusCallsign = firstParam(params.focusCallsign);
   const focusRepeaterId = firstParam(params.focusRepeater);
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        stopWatching();
+        setFollowUser(false);
+      };
+    }, [stopWatching]),
+  );
+
+  useEffect(() => {
+    if (!followUser || !location.coordinate) return;
+    // The location watcher is an external event source; following means
+    // recentering the map whenever it reports a new position.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFocus({ coordinate: location.coordinate, label: 'Your location' });
+  }, [followUser, location.coordinate]);
 
   useEffect(() => {
     if (!focusCallsign) return;
@@ -137,29 +155,22 @@ export default function MapScreen() {
   };
 
   const handleNearMe = async () => {
-    const coordinate = await location.requestLocation();
-    if (!coordinate) return;
+    setFollowUser(true);
+    const coordinate = await location.startWatching();
+    if (!coordinate) {
+      setFollowUser(false);
+      return;
+    }
 
-    setUserLocation(coordinate);
     setFocus({ coordinate, label: 'Your location' });
-
-    const nearest = operatorsWithinRadius(operators, coordinate, 100).slice(0, 20);
-    setSheet({
-      kind: 'operators',
-      title: 'Near you',
-      subtitle:
-        nearest.length > 0
-          ? `${nearest.length} mapped operator${nearest.length === 1 ? '' : 's'} within 100 km`
-          : 'No mapped operators within 100 km',
-      operators: nearest,
-    });
   };
 
   const activeFilterCount =
     filter === 'all' ? operators.length + repeaters.length : filter === 'operators' ? operators.length : repeaters.length;
 
   return (
-    <Screen style={styles.screen}>
+    <EdgeTabSwipe current="map">
+      <Screen style={styles.screen}>
       <Header
         title="Map"
         subtitle={`${operators.length} ${operators.length === 1 ? 'callsign' : 'callsigns'} · ${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'}`}
@@ -196,8 +207,8 @@ export default function MapScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Find operators near me"
-          accessibilityHint="Requests foreground location permission and shows nearby operators"
+          accessibilityLabel="Show my location on the map"
+          accessibilityHint="Shows your position and follows you as you move"
           onPress={() => {
             void handleNearMe();
           }}
@@ -213,7 +224,7 @@ export default function MapScreen() {
             <Icon name="locate" size={20} color={theme.onBrand} />
           )}
           <ThemedText type="button" style={{ color: theme.onBrand }}>
-            Near me
+            My location
           </ThemedText>
         </Pressable>
       </View>
@@ -234,8 +245,9 @@ export default function MapScreen() {
           operators={visibleOperators}
           repeaters={visibleRepeaters}
           activity={activity}
-          userLocation={userLocation}
+          userLocation={location.coordinate}
           focus={focus}
+          onUserInteraction={() => setFollowUser(false)}
           onSelectOperators={handleSelectOperators}
           onSelectRepeater={handleSelectRepeater}
         />
@@ -364,6 +376,7 @@ export default function MapScreen() {
         ) : null}
       </View>
     </Screen>
+    </EdgeTabSwipe>
   );
 }
 

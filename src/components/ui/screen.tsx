@@ -28,18 +28,16 @@ export function Screen({
 }: ScreenProps) {
   const theme = useTheme();
 
-  const contentStyle = [
-    styles.content,
-    centered && styles.centered,
-    scroll && styles.scrollContent,
-    contentContainerStyle,
-  ];
-
   if (scroll) {
     return (
       <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.background }, style]}>
         <ScrollView
-          contentContainerStyle={contentStyle}
+          contentContainerStyle={[
+            styles.scrollFrame,
+            centered && styles.centered,
+            styles.scrollContent,
+            contentContainerStyle,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           {children}
@@ -50,7 +48,14 @@ export function Screen({
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.background }, style]}>
-      <View style={contentStyle}>{children}</View>
+      <View
+        style={[
+          styles.content,
+          centered && styles.centered,
+          contentContainerStyle,
+        ]}>
+        {children}
+      </View>
     </SafeAreaView>
   );
 }
@@ -61,6 +66,11 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+  },
+  scrollFrame: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',

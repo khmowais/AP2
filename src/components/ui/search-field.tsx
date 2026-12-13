@@ -28,7 +28,14 @@ export function SearchField({
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={[styles.container, { borderBottomColor: focused ? theme.brand : theme.border }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.backgroundElement,
+          borderColor: focused ? theme.brand : theme.border,
+        },
+      ]}>
       <Icon name="search" size={19} color={focused ? theme.brand : theme.textSecondary} />
       <TextInput
         value={value}
@@ -65,7 +72,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     minHeight: 50,
-    borderBottomWidth: 1,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.three,
   },
   input: {
     flex: 1,

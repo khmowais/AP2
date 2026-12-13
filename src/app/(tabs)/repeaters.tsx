@@ -1,3 +1,4 @@
+import { EdgeTabSwipe } from '@/components/navigation/edge-tab-swipe';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -45,11 +46,27 @@ export default function RepeatersScreen() {
     (repeater) => repeater.verificationStatus === 'unverified',
   ).length;
 
+  const filterCounts = useMemo(
+    () =>
+      new Map(
+        FILTERS.map((option) => [
+          option.key,
+          option.key === 'all'
+            ? repeaters.length
+            : repeaters.filter(
+                (repeater) => repeater.band === option.key || repeater.mode === option.key,
+              ).length,
+        ]),
+      ),
+    [repeaters],
+  );
+
   return (
-    <Screen style={styles.screen}>
+    <EdgeTabSwipe current="repeaters">
+      <Screen style={styles.screen}>
       <Header
         title="Repeaters"
-        subtitle={`${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'} · offline`}
+        subtitle={`${repeaters.length} ${repeaters.length === 1 ? 'repeater' : 'repeaters'}`}
       />
 
       <LiveStatusLine />
@@ -64,13 +81,8 @@ export default function RepeatersScreen() {
       ) : null}
 
       <View style={styles.filterRow}>
-        {FILTERS.map((option) => {
-          const count =
-            option.key === 'all'
-              ? repeaters.length
-              : repeaters.filter(
-                  (repeater) => repeater.band === option.key || repeater.mode === option.key,
-                ).length;
+        {FILTERS.filter((option) => (filterCounts.get(option.key) ?? 0) > 0).map((option) => {
+          const count = filterCounts.get(option.key) ?? 0;
           return (
             <Chip
               key={option.key}
@@ -98,14 +110,6 @@ export default function RepeatersScreen() {
             }
           />
         )}
-        ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: theme.border }]} />
-        )}
-        ListHeaderComponent={
-          <ThemedText type="caption" themeColor="textSecondary" style={styles.count}>
-            {filtered.length} repeater{filtered.length === 1 ? '' : 's'}
-          </ThemedText>
-        }
         ListEmptyComponent={
           repeaters.length === 0 ? (
             <EmptyState
@@ -132,6 +136,7 @@ export default function RepeatersScreen() {
         windowSize={7}
       />
     </Screen>
+    </EdgeTabSwipe>
   );
 }
 
@@ -156,14 +161,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },
-  count: {
-    paddingVertical: Spacing.two,
-  },
   listContent: {
     paddingBottom: 120,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: Spacing.three,
   },
 });

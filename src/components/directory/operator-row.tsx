@@ -62,7 +62,7 @@ export function OperatorRow({
         </View>
 
         <View style={styles.details}>
-          <ThemedText type="smallBold" numberOfLines={1}>
+          <ThemedText type="smallBold" numberOfLines={2}>
             {operator.name}
           </ThemedText>
           <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
@@ -119,8 +119,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   callsignColumn: {
-    width: 128,
-    gap: 1,
+    width: 124,
+    gap: 3,
   },
   callsign: {
     fontSize: 14,

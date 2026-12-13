@@ -24,6 +24,10 @@ single CSV file — either from phone storage or from a remote data source. Impo
   vector contour lines (250–2000 m by zoom). A detailed Pakistan layer is mounted only at close
   zoom, keeping one bitmap in memory. City clusters and repeater pins stay on top. No map tiles,
   API keys or network calls at runtime.
+- **Live location** — tap **My location** on the map to show a blue position dot. The map follows
+  you while the screen is active; pan the map to stop following. Location stays on the device.
+- **Swipe navigation** — swipe from the left or right screen edge to move between Map, Callsigns,
+  Repeaters and Settings without taking over the map's normal pan gesture.
 - **Local discovery** — use foreground location or pick a city, then find operators within
   25/50/100/250 km.
 - **Contact actions** — copy a number, open the dialler, or start a WhatsApp chat where the operator
