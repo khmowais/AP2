@@ -4,9 +4,9 @@
 
 - **Stack:** Expo SDK 58 / React Native 0.88, Expo Router, TypeScript, React Native SVG, AsyncStorage, Expo SecureStore, Expo Location.
 - **Target:** Android 6.0+ (API 23), portrait, `org.ap2directory.app`.
-- **Version audited:** 1.7.0 (staging build from 1.6.0).
+- **Version audited:** 1.7.0 (staging build b1023).
 - **Distribution:** GitHub Releases; per-ABI APKs (`arm64-v8a`, `armeabi-v7a`), R8, resource shrinking.
-- **Last measured APK:** 1.6.0 arm64 15.41 MB, arm32 14.52 MB; installed approximately 37–40 MB including extracted native libraries and dex optimisation.
+- **Last measured APK:** 1.7.0 arm64 15.42 MB, arm32 14.53 MB; installed approximately 37–40 MB including extracted native libraries and dex optimisation.
 - **Offline:** bundled terrain overview + Pakistan detail, bundled contours and boundaries. Network is only used by explicit directory updates and manual app-update checks.
 
 ## Screens
