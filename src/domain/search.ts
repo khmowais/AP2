@@ -16,6 +16,7 @@ function bestTokenScore(operator: Operator, token: string): number | null {
   const city = normalizeSearchText(operator.city);
   const region = normalizeSearchText(operator.region ?? '');
   const country = normalizeSearchText(operator.country);
+  const notes = normalizeSearchText(operator.notes ?? '');
 
   if (callsign === token) return 0;
   if (callsign.startsWith(token)) return 10;
@@ -28,6 +29,7 @@ function bestTokenScore(operator: Operator, token: string): number | null {
   if (region.includes(token)) return 80;
   if (country.startsWith(token)) return 90;
   if (country.includes(token)) return 100;
+  if (notes.includes(token)) return 110;
   return null;
 }
 
@@ -85,6 +87,10 @@ function bestRepeaterTokenScore(repeater: Repeater, token: string): number | nul
   const mode = normalizeSearchText(repeater.mode);
   const band = normalizeSearchText(repeater.band);
   const frequency = repeater.outputFrequencyMHz.toFixed(3);
+  const inputFrequency =
+    repeater.inputFrequencyMHz === undefined ? '' : repeater.inputFrequencyMHz.toFixed(3);
+  const tone = normalizeSearchText(repeater.tone?.value ?? '');
+  const notes = normalizeSearchText(repeater.notes ?? '');
 
   if (callsign === token) return 0;
   if (callsign.startsWith(token)) return 10;
@@ -92,14 +98,17 @@ function bestRepeaterTokenScore(repeater: Repeater, token: string): number | nul
   if (frequency === token) return 25;
   if (frequency.startsWith(token)) return 26;
   if (frequency.includes(token)) return 27;
+  if (inputFrequency.length > 0 && inputFrequency.includes(token)) return 28;
   if (mode === token) return 30;
   if (band === token) return 31;
+  if (tone.includes(token)) return 32;
   if (city.startsWith(token)) return 50;
   if (city.includes(token)) return 60;
   if (region.startsWith(token)) return 70;
   if (region.includes(token)) return 80;
   if (country.startsWith(token)) return 90;
   if (country.includes(token)) return 100;
+  if (notes.includes(token)) return 110;
   return null;
 }
 

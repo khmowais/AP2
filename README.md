@@ -14,16 +14,21 @@ single CSV file — either from phone storage or from a remote data source. Impo
 - **Import from phone:** pick a CSV with the system file picker (no storage permission needed).
 - **Remote import:** apply a private configuration link, then download the latest CSV over HTTPS
   with a bearer token. Updating the CSV in the private Cloudflare KV store is enough: users press **Update directory** when you
-  tell them; the app never polls for data in the background.
+  tell them; the app never polls for data in the background. The downloaded CSV is kept on the
+  device, and **Settings → Save to phone** writes a dated copy to a folder you choose.
 - **Manual update check** — Settings can read the latest GitHub Release on request. The app never
   contacts GitHub automatically at launch.
 - **Secure token storage:** the shared token is stored with `expo-secure-store` (Android Keystore),
   never in the bundle or AsyncStorage.
-- **Operator and repeater directory** — callsign-first lookup plus name, city, region, frequency
-  and band search. Operators and repeaters share one Callsigns tab with an inline type switch.
+- **All / Operators / Repeaters directory** — one Callsigns tab shows both record types together,
+  with an inline type switch. Search matches callsigns, names, cities, regions, frequencies, notes,
+  tones and bands.
 - **Band filters in the search layer** — tap a band chip (2 m, 70 cm, HF, …) directly under the
-  search field; region and repeater-mode filters stay one step away.
+  search field. Counts follow the active search, and bands with no matches disappear.
+- **Location-aware map** — searching a city or region (or filtering by region) prepares the map
+  focus. A map button jumps straight there; the next visit to the Map tab zooms to it automatically.
 - **Local logbook** — record contacts with callsign, date, band, mode, frequency, RST and notes.
+  Typing a frequency fills in the band automatically (144–148 MHz → 2 m, 430–440 MHz → 70 cm).
   Entries are stored only on the device and can be edited or deleted at any time.
 - **Real offline terrain** — a bundled hillshaded elevation model with natural terrain colours and
   vector contour lines (250–2000 m by zoom). A detailed Pakistan layer is mounted only at close
@@ -103,8 +108,8 @@ Full contract: [docs/CSV-IMPORT.md](docs/CSV-IMPORT.md).
 ```
 src/app        Expo Router screens (map, callsigns + repeaters, logbook, settings, details, configure)
 src/components UI primitives, map renderer, directory/repeater/log rows, contact actions
-src/providers  Directory, contact, logbook, connectivity and optional activity state
-src/services   CSV parsing/import, file picking, remote fetch, storage, secure credentials
+src/providers  Directory, contact, logbook, map-focus, connectivity and optional activity state
+src/services   CSV parsing/import/export, file picking, remote fetch, storage, secure credentials
 src/domain     Pure types, search, distance, clustering, bands, phone, release parsing
 src/data       Compliance metadata, map geometry and contour data (no operator data)
 src/test       Synthetic fixture used only by tests

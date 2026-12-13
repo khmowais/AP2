@@ -24,6 +24,7 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { appInfo } from '@/constants/config';
 import { Radius, Spacing } from '@/constants/theme';
 import { selectApkUrl, summarizeNotes } from '@/domain/app-update';
+import { formatFileSize } from '@/domain/format';
 import { RemoteConfigError } from '@/domain/remote-config';
 import type { ImportSummary } from '@/services/csv-import';
 import { useConnectivity } from '@/hooks/use-connectivity';
@@ -137,6 +138,24 @@ export default function SettingsScreen() {
     setConfirmClear(false);
     closeConfig();
     setNotice('Private source removed.');
+  };
+
+  const saveCsv = async () => {
+    setActionError(null);
+    setNotice(null);
+    try {
+      const status = await directory.saveCsvToPhone();
+      if (status === 'saved') {
+        setNotice('CSV saved to the folder you chose.');
+      } else if (status === 'cancelled') {
+        setNotice('Save cancelled.');
+      } else {
+        setActionError('No downloaded CSV is available yet. Update the directory first.');
+      }
+    } catch (error) {
+      console.warn('The downloaded CSV could not be saved', error);
+      setActionError('The CSV could not be saved. Try again.');
+    }
   };
 
   const lastSummary = directory.lastSummary;
@@ -271,6 +290,36 @@ export default function SettingsScreen() {
               style={styles.smallButton}
             />
           </View>
+
+          {directory.downloadedCsv ? (
+            <View style={[styles.remoteRow, { borderTopColor: theme.border }]}>
+              <Icon name="document-outline" size={20} color={theme.brand} />
+              <View style={styles.flex}>
+                <ThemedText type="smallBold">Downloaded CSV</ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                  {formatFileSize(directory.downloadedCsv.sizeBytes)} ·{' '}
+                  {formatDateTime(directory.downloadedCsv.savedAt)}
+                </ThemedText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save the downloaded CSV to this phone"
+                accessibilityState={{ disabled: directory.isSavingCsv }}
+                disabled={directory.isSavingCsv}
+                onPress={() => {
+                  void saveCsv();
+                }}
+                style={({ pressed }) => [
+                  styles.csvSaveButton,
+                  pressed && styles.pressed,
+                  directory.isSavingCsv && styles.disabled,
+                ]}>
+                <ThemedText type="smallBold" themeColor="brand">
+                  {directory.isSavingCsv ? 'Saving…' : 'Save to phone'}
+                </ThemedText>
+              </Pressable>
+            </View>
+          ) : null}
 
           {lastSummary ? (
             <ThemedText type="caption" themeColor="textSecondary">
@@ -603,6 +652,14 @@ const styles = StyleSheet.create({
   },
   smallButton: {
     minHeight: 44,
+  },
+  csvSaveButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.one,
+  },
+  disabled: {
+    opacity: 0.5,
   },
   aboutRow: {
     flexDirection: 'row',

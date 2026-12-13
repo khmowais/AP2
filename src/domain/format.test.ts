@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatFileSize,
   formatFrequency,
   formatLocation,
   formatOffset,
@@ -113,5 +114,14 @@ describe('formatVerificationStatus', () => {
     expect(formatVerificationStatus('unverified')).toBe('Unverified listing');
     expect(formatVerificationStatus('maintainer-verified')).toBe('Maintainer verified');
     expect(formatVerificationStatus('pars-verified')).toBe('PARS verified');
+  });
+});
+
+describe('formatFileSize', () => {
+  it('formats bytes, kilobytes and megabytes', () => {
+    expect(formatFileSize(900)).toBe('900 B');
+    expect(formatFileSize(2048)).toBe('2 KB');
+    expect(formatFileSize(1.5 * 1024 * 1024)).toBe('1.5 MB');
+    expect(formatFileSize(-1)).toBe('Unknown size');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  bandForFrequency,
   formatLogDate,
   isValidLogDate,
   logEntryDetail,
@@ -81,6 +82,20 @@ describe('logbook domain', () => {
     };
     expect(logEntryInputSchema.safeParse({ ...base, band: '4m' }).success).toBe(false);
     expect(logEntryInputSchema.safeParse({ ...base, mode: 'USB' }).success).toBe(false);
+  });
+
+  it('derives the band from a frequency', () => {
+    expect(bandForFrequency(144.0)).toBe('2m');
+    expect(bandForFrequency(145.725)).toBe('2m');
+    expect(bandForFrequency(438.2)).toBe('70cm');
+    expect(bandForFrequency(7.074)).toBe('40m');
+    expect(bandForFrequency(14.074)).toBe('20m');
+    expect(bandForFrequency(50.1)).toBe('6m');
+    expect(bandForFrequency(1240)).toBe('23cm');
+    expect(bandForFrequency(2400)).toBe('13cm');
+    expect(bandForFrequency(100)).toBeNull();
+    expect(bandForFrequency(0)).toBeNull();
+    expect(bandForFrequency(Number.NaN)).toBeNull();
   });
 
   it('rejects invalid stored timestamps', () => {

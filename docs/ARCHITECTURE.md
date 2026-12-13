@@ -34,11 +34,13 @@ providers/           Application state
   activity-provider  Optional live activity polling and cache
   contact-provider   Shared contact sheet
   logbook-provider   Device-local contact log
+  map-focus-provider Pending location focus shared by Callsigns and the map
   update-provider    Manual GitHub release check and cached update state
 
 services/            I/O boundaries
   csv.ts             RFC 4180 parser and writer
   csv-import.ts      Validation, mapping, upsert and import summary
+  csv-export.ts      App-private CSV copy and Android SAF export
   local-import.ts    Document picker + file read
   remote-source.ts   Authorised CSV download
   logbook-storage.ts Defensive AsyncStorage persistence for the logbook
@@ -139,6 +141,9 @@ See [RELEASING.md](RELEASING.md).
 - City names come from a curated landmark list ordered by importance and are revealed in tiers as
   the map zooms. Collision checks keep labels clear of each other, operator clusters and the
   fixed map controls.
+- Callsigns resolves a typed city/region or an active region filter into a map focus target. A
+  provider holds the target until the map gains focus, so searching does not interrupt the
+  results list; an explicit map button applies it immediately.
 - Nothing is requested from a tile provider at runtime. The app does not check GitHub on launch.
 
 ## Security and privacy
@@ -152,6 +157,8 @@ See [RELEASING.md](RELEASING.md).
 - Device location stays in memory and is never uploaded.
 - Logbook entries are stored only in AsyncStorage on the device. There is no export, sync or
   network path for them.
+- The last remote CSV is kept in app-private storage. Exporting it uses the Android folder picker,
+  so the user chooses the destination and grants access explicitly.
 
 ## Error handling
 

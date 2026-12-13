@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { formatBandLabel } from '@/domain/capabilities';
 import {
+  bandForFrequency,
   isValidLogDate,
   logEntryInputSchema,
   LOG_MODES,
@@ -51,24 +52,52 @@ export function LogEntryForm({
   onDelete,
 }: LogEntryFormProps) {
   const theme = useTheme();
+  const initialFrequency =
+    entry?.frequencyMHz !== null && entry?.frequencyMHz !== undefined
+      ? entry.frequencyMHz
+      : initialFrequencyMHz !== null && initialFrequencyMHz !== undefined
+        ? initialFrequencyMHz
+        : null;
+  const initialDetectedBand =
+    entry?.band === undefined && initialBand === undefined && initialFrequency !== null
+      ? bandForFrequency(initialFrequency)
+      : null;
   const [callsign, setCallsign] = useState(
     (entry?.callsign ?? initialCallsign ?? '').toUpperCase(),
   );
   const [date, setDate] = useState(entry?.date ?? todayLogDate());
-  const [band, setBand] = useState<Band | null>(entry?.band ?? initialBand ?? null);
+  const [band, setBand] = useState<Band | null>(
+    entry?.band ?? initialBand ?? initialDetectedBand,
+  );
   const [mode, setMode] = useState<LogMode | null>(entry?.mode ?? null);
   const [frequency, setFrequency] = useState(
-    entry?.frequencyMHz !== null && entry?.frequencyMHz !== undefined
-      ? String(entry.frequencyMHz)
-      : initialFrequencyMHz !== null && initialFrequencyMHz !== undefined
-        ? String(initialFrequencyMHz)
-        : '',
+    initialFrequency !== null ? String(initialFrequency) : '',
   );
+  const [autoBand, setAutoBand] = useState<Band | null>(initialDetectedBand);
   const [rstSent, setRstSent] = useState(entry?.rstSent ?? '');
   const [rstReceived, setRstReceived] = useState(entry?.rstReceived ?? '');
   const [notes, setNotes] = useState(entry?.notes ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  const handleFrequencyChange = (value: string) => {
+    setFrequency(value);
+    const parsed = parseLogFrequency(value);
+    if (parsed !== null && parsed !== 'invalid') {
+      const detected = bandForFrequency(parsed);
+      if (detected) {
+        setBand(detected);
+        setAutoBand(detected);
+        return;
+      }
+    }
+    setAutoBand(null);
+  };
+
+  const selectBand = (value: Band | null) => {
+    setBand(value);
+    setAutoBand(null);
+  };
 
   const confirmDelete = () => {
     if (!entry || !onDelete) return;
@@ -208,14 +237,14 @@ export function LogEntryForm({
             <Chip
               label="None"
               selected={band === null}
-              onPress={() => setBand(null)}
+              onPress={() => selectBand(null)}
             />
             {BAND_VALUES.map((value) => (
               <Chip
                 key={value}
                 label={formatBandLabel(value)}
                 selected={band === value}
-                onPress={() => setBand(value)}
+                onPress={() => selectBand(value)}
               />
             ))}
           </ScrollView>
@@ -250,12 +279,16 @@ export function LogEntryForm({
           <TextField
             label="Frequency (MHz)"
             value={frequency}
-            onChangeText={setFrequency}
+            onChangeText={handleFrequencyChange}
             placeholder="145.500"
             keyboardType="decimal-pad"
             maxLength={10}
             error={errors.frequencyMHz}
-            hint="Optional. The repeater or simplex frequency you used."
+            hint={
+              autoBand
+                ? `${formatBandLabel(autoBand)} detected from this frequency.`
+                : 'Optional. The repeater or simplex frequency you used.'
+            }
           />
           <View style={styles.reportRow}>
             <View style={styles.reportField}>

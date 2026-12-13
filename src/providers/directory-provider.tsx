@@ -25,6 +25,13 @@ import {
 } from '@/services/csv-import';
 import { pickCsvFile } from '@/services/local-import';
 import { fetchRemoteCsv, RemoteSourceError } from '@/services/remote-source';
+import {
+  exportDownloadedCsvToDevice,
+  getDownloadedCsvInfo,
+  saveDownloadedCsv,
+  type CsvExportStatus,
+  type DownloadedCsvInfo,
+} from '@/services/csv-export';
 import { readCachedDirectory, writeCachedDirectory } from '@/services/storage';
 import {
   clearRemoteConfigRecord,
@@ -68,6 +75,9 @@ export type DirectoryContextValue = {
   lastSyncOrigin: string | null;
   remote: RemoteStatus | null;
   canDownloadRemote: boolean;
+  downloadedCsv: DownloadedCsvInfo | null;
+  isSavingCsv: boolean;
+  saveCsvToPhone: () => Promise<CsvExportStatus>;
   importFromFile: () => Promise<ImportSummary | null>;
   refreshRemote: () => Promise<ImportSummary>;
   applyConfigLink: (link: string) => Promise<void>;
@@ -102,6 +112,8 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
   const [remoteConfig, setRemoteConfig] = useState<StoredRemoteConfig | null>(null);
   const [tokenMasked, setTokenMasked] = useState<string | null>(null);
   const [tokenStorage, setTokenStorage] = useState<TokenStorageKind>('unavailable');
+  const [downloadedCsv, setDownloadedCsv] = useState<DownloadedCsvInfo | null>(null);
+  const [isSavingCsv, setIsSavingCsv] = useState(false);
 
   const datasetRef = useRef(dataset);
   const tokenRef = useRef<string | null>(null);
@@ -120,8 +132,9 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
       readRemoteToken(),
       readSyncState(),
       tokenStorageKind(),
+      getDownloadedCsvInfo().catch(() => null),
     ])
-      .then(([cached, storedConfig, token, storedSync, storage]) => {
+      .then(([cached, storedConfig, token, storedSync, storage, csvInfo]) => {
         if (cancelled) return;
 
         if (cached) {
@@ -135,6 +148,7 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
         }
         setSyncState(storedSync);
         setTokenStorage(storage);
+        setDownloadedCsv(csvInfo);
       })
       .catch((error: unknown) => {
         console.warn('Could not restore saved directory state', error);
@@ -182,6 +196,16 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
         lastOrigin: summary.origin,
         lastKind: kind,
       });
+
+      if (kind === 'remote') {
+        try {
+          const csvInfo = await saveDownloadedCsv(text);
+          setDownloadedCsv(csvInfo);
+        } catch (error) {
+          console.warn('The downloaded CSV could not be copied to app storage', error);
+        }
+      }
+
       setLastSummary(summary);
       setSyncError(null);
       return summary;
@@ -294,6 +318,15 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
 
   const clearSyncError = useCallback(() => setSyncError(null), []);
 
+  const saveCsvToPhone = useCallback(async (): Promise<CsvExportStatus> => {
+    setIsSavingCsv(true);
+    try {
+      return await exportDownloadedCsvToDevice();
+    } finally {
+      setIsSavingCsv(false);
+    }
+  }, []);
+
   const remote = useMemo<RemoteStatus | null>(() => {
     if (!remoteConfig) return null;
     return {
@@ -322,6 +355,9 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
       lastSyncOrigin: syncState.lastOrigin,
       remote,
       canDownloadRemote: remote !== null && tokenMasked !== null,
+      downloadedCsv,
+      isSavingCsv,
+      saveCsvToPhone,
       importFromFile,
       refreshRemote,
       applyConfigLink,
@@ -340,6 +376,9 @@ export function DirectoryProvider({ children }: PropsWithChildren) {
       syncState.lastOrigin,
       remote,
       tokenMasked,
+      downloadedCsv,
+      isSavingCsv,
+      saveCsvToPhone,
       importFromFile,
       refreshRemote,
       applyConfigLink,

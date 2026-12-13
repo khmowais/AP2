@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { normalizeSearchText } from '@/domain/search';
-import { bandSchema } from '@/domain/types';
+import { bandSchema, type Band } from '@/domain/types';
 
 /**
  * Local contact log.
@@ -113,6 +113,37 @@ export function parseLogFrequency(value: string): number | null | 'invalid' {
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 30000) return 'invalid';
   return parsed;
+}
+
+/**
+ * Pakistan is ITU Region 3. Ranges are intentionally conservative so an
+ * out-of-band frequency does not silently claim the wrong band.
+ */
+const FREQUENCY_BANDS: readonly { band: Band; min: number; max: number }[] = [
+  { band: '160m', min: 1.8, max: 2.0 },
+  { band: '80m', min: 3.5, max: 4.0 },
+  { band: '60m', min: 5.3, max: 5.4 },
+  { band: '40m', min: 7.0, max: 7.3 },
+  { band: '30m', min: 10.1, max: 10.15 },
+  { band: '20m', min: 14.0, max: 14.35 },
+  { band: '17m', min: 18.068, max: 18.168 },
+  { band: '15m', min: 21.0, max: 21.45 },
+  { band: '12m', min: 24.89, max: 24.99 },
+  { band: '10m', min: 28.0, max: 29.7 },
+  { band: '6m', min: 50.0, max: 54.0 },
+  { band: '2m', min: 144.0, max: 148.0 },
+  { band: '70cm', min: 430.0, max: 440.0 },
+  { band: '23cm', min: 1240.0, max: 1300.0 },
+  { band: '13cm', min: 2300.0, max: 2450.0 },
+];
+
+/** Maps a working frequency to its amateur band, or null when it is not recognised. */
+export function bandForFrequency(frequencyMHz: number): Band | null {
+  if (!Number.isFinite(frequencyMHz) || frequencyMHz <= 0) return null;
+  const match = FREQUENCY_BANDS.find(
+    (range) => frequencyMHz >= range.min && frequencyMHz <= range.max,
+  );
+  return match?.band ?? null;
 }
 
 export function sortLogEntries(entries: readonly LogEntry[]): LogEntry[] {

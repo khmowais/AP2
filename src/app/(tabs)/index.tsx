@@ -26,12 +26,14 @@ import {
   formatTone,
 } from '@/domain/format';
 import { findExactCallsign } from '@/domain/search';
-import type { Coordinate, Operator, Repeater } from '@/domain/types';
+import type { MapFocusTarget } from '@/domain/map-focus';
+import type { Operator, Repeater } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { useActivity } from '@/providers/activity-provider';
 import { useDirectory } from '@/providers/directory-provider';
 import { useContact } from '@/providers/contact-provider';
+import { useMapFocus } from '@/providers/map-focus-provider';
 
 type MapFilter = 'all' | 'operators' | 'repeaters';
 
@@ -56,6 +58,7 @@ export default function MapScreen() {
   const hasData = operators.length > 0 || repeaters.length > 0;
   const location = useUserLocation();
   const stopWatching = location.stopWatching;
+  const { pendingFocus, consumeFocus } = useMapFocus();
   const params = useLocalSearchParams<{
     focusCallsign?: string;
     focusRepeater?: string;
@@ -63,7 +66,7 @@ export default function MapScreen() {
 
   const [filter, setFilter] = useState<MapFilter>('all');
   const [sheet, setSheet] = useState<MapSheet | null>(null);
-  const [focus, setFocus] = useState<{ coordinate: Coordinate; label: string } | null>(null);
+  const [focus, setFocus] = useState<MapFocusTarget | null>(null);
   const [followUser, setFollowUser] = useState(false);
 
   const focusCallsign = firstParam(params.focusCallsign);
@@ -71,11 +74,16 @@ export default function MapScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (pendingFocus) {
+        setFocus(pendingFocus);
+        setFollowUser(false);
+        consumeFocus();
+      }
       return () => {
         stopWatching();
         setFollowUser(false);
       };
-    }, [stopWatching]),
+    }, [consumeFocus, pendingFocus, stopWatching]),
   );
 
   useEffect(() => {

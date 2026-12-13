@@ -38,6 +38,13 @@ The optional logbook is personal working data, not directory data. Entries are s
 device's AsyncStorage and are never uploaded, merged into the directory or shared. Users can delete
 individual entries or clear the app's storage to remove them.
 
+## Downloaded CSV copy
+
+A successful remote import writes the exact CSV to the app's private document directory. The file
+is not visible to other apps until the user chooses **Settings → Save to phone** and picks a folder
+through Android's Storage Access Framework. The copy is the downloaded source data, not the merged
+on-device dataset, so it can be reused for spreadsheets or re-imported later.
+
 ## Remote source
 
 The token distributed in the configuration link is a **shared read-only secret** for the Worker. It

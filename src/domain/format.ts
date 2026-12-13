@@ -54,3 +54,13 @@ export function formatVerificationStatus(status: Repeater['verificationStatus'])
       return 'Unverified listing';
   }
 }
+
+/** Human-readable byte size for downloaded files. */
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return 'Unknown size';
+  if (bytes < 1024) return `${bytes} B`;
+
+  const kilobytes = bytes / 1024;
+  if (kilobytes < 1024) return `${Math.round(kilobytes)} KB`;
+  return `${(kilobytes / 1024).toFixed(1)} MB`;
+}

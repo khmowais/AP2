@@ -52,6 +52,21 @@ describe('searchOperators', () => {
     expect(results[0]?.callsign).toBe('AP2DEMO');
   });
 
+  it('matches a name like Asad Ullah Marwat', () => {
+    const asad: Operator = {
+      ...operators[0],
+      id: 'op-asad',
+      callsign: 'AP2AUM',
+      name: 'Asad Ullah Marwat',
+    };
+    const results = searchOperators([asad], 'asad');
+    expect(results[0]?.callsign).toBe('AP2AUM');
+  });
+
+  it('matches notes', () => {
+    expect(searchOperators(operators, 'synthetic')).toHaveLength(operators.length);
+  });
+
   it('matches cities and keeps all city operators', () => {
     const results = searchOperators(operators, 'lahore');
     expect(results).toHaveLength(1);
@@ -97,6 +112,12 @@ describe('searchRepeaters', () => {
     expect(searchRepeaters(repeaters, '2m')).toHaveLength(1);
     expect(searchRepeaters(repeaters, 'fm')).toHaveLength(1);
     expect(searchRepeaters(repeaters, 'islamabad')).toHaveLength(1);
+  });
+
+  it('finds by input frequency, tone and notes', () => {
+    expect(searchRepeaters(repeaters, '145.125')).toHaveLength(1);
+    expect(searchRepeaters(repeaters, '88.5')).toHaveLength(1);
+    expect(searchRepeaters(repeaters, 'synthetic')).toHaveLength(1);
   });
 
   it('returns no results for an unknown query', () => {

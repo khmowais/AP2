@@ -70,7 +70,9 @@ The remote CSV is served by a Cloudflare Worker in front of a private Workers KV
 2. The app extracts the endpoint and the shared token. The token is stored with
    `expo-secure-store` (Android Keystore); the endpoint is stored in AsyncStorage.
 3. **Download / Update Data** performs `GET <endpoint>` with `Authorization: Bearer <token>` and
-   imports the CSV with the same validation as a local file.
+   imports the CSV with the same validation as a local file. The downloaded CSV is also written to
+   app-private storage; **Settings → Save to phone** exports a dated copy through the Android
+   folder picker.
 4. Replacing the KV value changes what the Worker serves. Users do not need a new link or a new
    APK; the next manual download imports the new content. The app never polls for data in the
    background.

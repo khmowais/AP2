@@ -31,6 +31,7 @@ import {
 import { clusterScreenPoints, type ScreenCluster } from '@/domain/clusters';
 import { findRepeaterActivity } from '@/domain/activity';
 import { formatFrequency } from '@/domain/format';
+import type { MapFocusTarget } from '@/domain/map-focus';
 import type { Coordinate, Operator, Repeater, RepeaterActivity } from '@/domain/types';
 import { ThemedText } from '@/components/themed-text';
 import { MapControls, MapLegend } from '@/components/map/map-overlay';
@@ -56,17 +57,12 @@ export type OperatorSelection = {
   coordinate: Coordinate;
 };
 
-type FocusTarget = {
-  coordinate: Coordinate;
-  label: string;
-};
-
 type RadioMapProps = {
   operators: readonly Operator[];
   repeaters: readonly Repeater[];
   activity?: RepeaterActivity | null;
   userLocation?: Coordinate | null;
-  focus?: FocusTarget | null;
+  focus?: MapFocusTarget | null;
   onUserInteraction?: () => void;
   onSelectOperators: (selection: OperatorSelection) => void;
   onSelectRepeater: (repeater: Repeater) => void;
@@ -546,7 +542,10 @@ export function RadioMap({
     if (!focus || size.width === 0 || size.height === 0) return;
 
     const projected = projector.project(focus.coordinate);
-    const scale = Math.max(viewportRef.current.scale, 3.2);
+    const scale =
+      focus.scale !== undefined
+        ? clampScale(focus.scale)
+        : Math.max(viewportRef.current.scale, 3.2);
     const nextViewport = {
       scale,
       x: -(projected.x - size.width / 2) * scale,
@@ -560,7 +559,15 @@ export function RadioMap({
     // The focus is intentionally keyed by coordinate label so panning around a
     // newly selected city does not re-trigger on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cancelScheduledViewport, focus?.coordinate.latitude, focus?.coordinate.longitude, projector, size.width, size.height]);
+  }, [
+    cancelScheduledViewport,
+    focus?.coordinate.latitude,
+    focus?.coordinate.longitude,
+    focus?.scale,
+    projector,
+    size.width,
+    size.height,
+  ]);
 
   const zoomBy = useCallback(
     (factor: number) => {
@@ -820,7 +827,7 @@ export function RadioMap({
                 <Circle cx={focusMarker.x} cy={focusMarker.y} r={3} fill={theme.accent} />
                 <SvgText
                   x={focusMarker.x}
-                  y={focusMarker.y - 18}
+                  y={focusMarker.y - 36}
                   fill={theme.mapLabel}
                   fontSize={12}
                   fontWeight="600"

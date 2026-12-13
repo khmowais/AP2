@@ -14,6 +14,7 @@ import { ActivityProvider } from '@/providers/activity-provider';
 import { DirectoryProvider } from '@/providers/directory-provider';
 import { ContactProvider } from '@/providers/contact-provider';
 import { LogbookProvider } from '@/providers/logbook-provider';
+import { MapFocusProvider } from '@/providers/map-focus-provider';
 import { UpdateProvider } from '@/providers/update-provider';
 
 function navigationTheme(scheme: 'light' | 'dark') {
@@ -46,21 +47,23 @@ export default function RootLayout() {
             <ActivityProvider>
               <ContactProvider>
                 <LogbookProvider>
-                  <UpdateProvider>
-                    <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: colors.background },
-                        animation: 'fade',
-                      }}>
-                      <Stack.Screen name="(tabs)" />
-                      <Stack.Screen name="operator/[callsign]" />
-                      <Stack.Screen name="repeater/[id]" />
-                      <Stack.Screen name="log-entry" />
-                      <Stack.Screen name="about" />
-                    </Stack>
-                  </UpdateProvider>
+                  <MapFocusProvider>
+                    <UpdateProvider>
+                      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: colors.background },
+                          animation: 'fade',
+                        }}>
+                        <Stack.Screen name="(tabs)" />
+                        <Stack.Screen name="operator/[callsign]" />
+                        <Stack.Screen name="repeater/[id]" />
+                        <Stack.Screen name="log-entry" />
+                        <Stack.Screen name="about" />
+                      </Stack>
+                    </UpdateProvider>
+                  </MapFocusProvider>
                 </LogbookProvider>
               </ContactProvider>
             </ActivityProvider>

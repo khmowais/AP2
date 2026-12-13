@@ -4,7 +4,7 @@
 
 - **Stack:** Expo SDK 58 / React Native 0.88, Expo Router, TypeScript, React Native SVG, AsyncStorage, Expo SecureStore, Expo Location.
 - **Target:** Android 6.0+ (API 23), portrait, `org.ap2directory.app`.
-- **Version audited:** 1.6.0 (staging build b1022).
+- **Version audited:** 1.7.0 (staging build from 1.6.0).
 - **Distribution:** GitHub Releases; per-ABI APKs (`arm64-v8a`, `armeabi-v7a`), R8, resource shrinking.
 - **Last measured APK:** 1.6.0 arm64 15.41 MB, arm32 14.52 MB; installed approximately 37–40 MB including extracted native libraries and dex optimisation.
 - **Offline:** bundled terrain overview + Pakistan detail, bundled contours and boundaries. Network is only used by explicit directory updates and manual app-update checks.
@@ -39,6 +39,21 @@
 - Expanded map city labels from 14 to 80 cities and towns, with zoom-tiered label density and
   a dot anchor. Collision handling now keeps city labels clear of operator clusters.
 
+## 1.7.0 changes
+
+- The directory now has **All / Operators / Repeaters** views. All shows both record types with
+  section headers; a region or band filter applies to both.
+- Band counts follow the active search, and bands with no matches are hidden. Region filtering
+  works for repeaters as well as operators.
+- Search covers operator names, callsigns, cities, regions, notes, repeater frequencies, input
+  frequencies, tones, modes and bands.
+- Searching or filtering a city/region prepares a map focus. A header map button jumps there
+  immediately; opening the Map tab later consumes the pending focus and zooms to the area.
+- The logbook derives the band from the entered frequency (for example 144.000 MHz → 2 m,
+  438.200 MHz → 70 cm) and shows a short detection note.
+- Remote imports keep an app-private copy of the exact CSV. Settings shows its size and date and
+  offers **Save to phone**, which writes a dated CSV to a folder chosen through Android SAF.
+
 ## Remaining constraints
 
 - No Android device or emulator is available in this environment; device-only GPS, battery and frame-rate checks still need a phone.
@@ -46,5 +61,8 @@
 - The map is terrain-only: there are no street or building layers offline. City labels are for
   orientation, not navigation.
 - The logbook is device-local with no export, backup or cloud sync yet.
+- A remote CSV copy is kept in app-private storage. Moving it to Downloads or a cloud folder
+  requires the user to pick a folder in the Android system picker; apps cannot write shared
+  Downloads silently.
 - Live repeater activity is optional and unconfigured by default.
 - Settings theme override, favourites, A–Z index and backup/export from the broader brief are not implemented yet.

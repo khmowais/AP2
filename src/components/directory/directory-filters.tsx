@@ -71,7 +71,7 @@ export function DirectoryFilters<Region extends string>({
           ]}>
           <View style={styles.header}>
             <ThemedText type="subheading" accessibilityRole="header">
-              Filter callsigns
+              Filter directory
             </ThemedText>
             <Pressable
               accessibilityRole="button"
